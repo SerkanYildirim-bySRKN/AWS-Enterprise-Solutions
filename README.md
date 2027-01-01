@@ -16,6 +16,7 @@ The solutions address **highly available infrastructure**, secure document proce
 
 The enterprise architecture connects five solutions across infrastructure, applications, security, recovery and analytics.
 
+
 <p align="center">
   <a href="https://aws.bysrkn.com/architecture/enterprise/">
     <img src="architecture/enterprise/assets/enterprise-architecture.png" alt="AWS Enterprise Solutions — Interactive Enterprise Architecture" width="100%">
@@ -29,7 +30,7 @@ The enterprise architecture connects five solutions across infrastructure, appli
 <p align="center">
   <a href="https://www.youtube.com/watch?v=NU-DFlgCKFo">
     <img src="./assets/enterprise-overview.webp"
-         width="25%"
+         width="60%"
          alt="AWS Enterprise Solutions">
     <br><br>
     <strong>Watch the Enterprise Solutions Presentation on YouTube ▶</strong>
