@@ -4,13 +4,11 @@
 
 # AWS Enterprise Solutions
 
-## Project Overview
-
 Modern enterprises require more than individually functioning cloud services. Their infrastructure, applications, security controls, recovery mechanisms and operational data must work together to support business objectives.
 
 I designed, implemented and validated five interconnected AWS solutions for **Awesome IT Support (AITS)**, a fictional enterprise with evolving business and technology requirements.
 
-The solutions address highly available infrastructure, secure document processing, information governance, incident response, disaster recovery and operational intelligence. Together, they demonstrate how architectural decisions evolve as an organization's requirements become more complex.
+The solutions address **highly available infrastructure**, secure document processing, **information governance**, incident response, **disaster recovery** and operational intelligence. Together, they demonstrate how **architectural decisions** evolve as an organization's requirements become more complex.
 
 [Enterprise architecture](#integrated-enterprise-architecture) · [Enterprise solutions](#enterprise-solutions) · [Solution integration](#from-independent-solutions-to-an-integrated-enterprise) · [Engineering capabilities](#engineering-capabilities) · [Solution validation](#solution-validation)
 
