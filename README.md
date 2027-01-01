@@ -24,7 +24,7 @@ The enterprise architecture connects five solutions across infrastructure, appli
   </a>
 </p>
 
-**[Explore the Interactive Enterprise Architecture](https://aws.bysrkn.com/architecture/enterprise/)** · [Offline Architecture Explorer](architecture/enterprise/index.html)
+**[Explore the Interactive Enterprise Architecture](https://aws.bysrkn.com/architecture/enterprise/)**
 
 ### Enterprise Solutions Video Presentation
 
