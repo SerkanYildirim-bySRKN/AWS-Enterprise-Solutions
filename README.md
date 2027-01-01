@@ -67,7 +67,7 @@ An employee-facing document platform combining identity management, malware scre
 ---
 
 <p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-3">
+  <a href="solutions/Sentinel-Cloud-Security/README.md">
     <img src="assets/banners/sentinel-cloud-security.png" alt="Sentinel Cloud Security — security and information governance" width="100%">
   </a>
 </p>
@@ -78,7 +78,7 @@ Cloud auditing, sensitive-data discovery and access governance designed to ident
 
 **Core services:** Amazon Macie · AWS CloudTrail · Amazon EventBridge · AWS IAM · Amazon S3 · Amazon CloudWatch
 
-[Explore Sentinel Cloud Security](https://aws.bysrkn.com/architecture/enterprise/#view-3)
+[Explore Sentinel Cloud Security](solutions/Sentinel-Cloud-Security/README.md) · [Try the access policy simulator](https://aws.bysrkn.com/solutions/Sentinel-Cloud-Security/simulator/)
 
 ---
 
