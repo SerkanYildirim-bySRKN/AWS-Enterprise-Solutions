@@ -26,15 +26,17 @@ The enterprise architecture connects five solutions across infrastructure, appli
 
 **[Explore the Interactive Enterprise Architecture](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/)** · [Offline Architecture Explorer](architecture/enterprise/index.html)
 
-### Enterprise presentation
+### Enterprise Solutions Video Presentation
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=NU-DFlgCKFo">
-    <img src="assets/media/enterprise-video-preview.png" alt="Watch the AWS Enterprise Solutions presentation" width="70%">
+    <img src="./assets/enterprise-overview.webp"
+         width="25%"
+         alt="AWS Enterprise Solutions">
+    <br><br>
+    <strong>Watch the Enterprise Solutions Presentation on YouTube ▶</strong>
   </a>
 </p>
-
-**[Watch the Enterprise Solutions Presentation on YouTube](https://www.youtube.com/watch?v=NU-DFlgCKFo)**
 
 ### CloudOps Enterprise
 
