@@ -1,6 +1,6 @@
 # Infrastructure source
 
-All three versions are included to reproduce the observed deployment chronology. Each includes the readable template base, generated deployable template, Lambda implementation, scripts, and mocked local tests. Use one stack name, `docflow-enterprise`, in us-east-1.
+Each version includes the template source, generated CloudFormation template, Lambda code, scripts and local tests. Apply all three versions to the same stack, `docflow-enterprise`, in order.
 
 | Folder | Phase | Defined template resources | Workflow states |
 |---|---|---:|---:|

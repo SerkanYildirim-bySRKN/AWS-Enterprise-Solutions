@@ -1,0 +1,12 @@
+# Keep sample documents and media byte-for-byte intact on Windows.
+*.pdf binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.png binary
+*.gif binary
+*.mp4 binary
+
+# CloudShell scripts and generated templates use Unix line endings.
+*.sh text eol=lf
+template.yaml text eol=lf

@@ -1,6 +1,6 @@
 # Explore the implementation
 
-I deployed DocFlow in N. Virginia on December 25, 2026. The foundation, malware protection and employee portal were successive updates to one stack. Choose a chapter or follow the deployment in order.
+I built the document workflow first, then added malware screening and the employee portal to the same stack. Choose a chapter or follow the deployment in order.
 
 <p align="center">
   <a href="#document-intake" title="Document Intake · Signed uploads and text extraction"><img src="../assets/navigation/area-foundation.png" alt="Document Intake · Signed uploads and text extraction" width="276"></a>
@@ -20,7 +20,7 @@ I first tested document intake through the IAM-signed API. That gave me a workin
 
 ### Prepare CloudShell and validate the template
 
-**Before deployment** — Use a dedicated authorized AWS sandbox, AWS CloudShell in us-east-1, AWS CLI v2 and Python 3 with the AWS SDK. You need permissions for the project services and CloudFormation to create scoped IAM roles. Check billing and configure a budget. Do not publish account IDs, live endpoints, passwords, presigned URLs or session tokens.
+**Before deployment** — Use a dedicated authorized AWS sandbox, AWS CloudShell, AWS CLI v2 and Python 3 with the AWS SDK. You need permissions for the project services and CloudFormation to create scoped IAM roles. Check billing and configure a budget. Do not publish account IDs, live endpoints, passwords, presigned URLs or session tokens.
 
 I used the DocFlow solution directory as the working directory in CloudShell. Each upgrade uses the same stack name and preserves the previous stage’s records.
 

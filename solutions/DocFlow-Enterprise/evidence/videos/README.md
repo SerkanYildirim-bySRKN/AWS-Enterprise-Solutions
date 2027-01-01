@@ -2,7 +2,7 @@
 
 [Watch the recordings in your browser](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/)
 
-I recorded these silent demonstrations on December 25, 2026 with synthetic employee accounts. The last recording uses selected excerpts to keep local file paths private.
+I recorded these silent demonstrations using synthetic employee accounts. The last recording uses selected excerpts to keep local file paths private.
 
 | Video | Demonstrated outcome |
 |---|---|

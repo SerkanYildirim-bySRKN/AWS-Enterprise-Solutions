@@ -2,7 +2,7 @@
 
 ![Overview](../architecture/overview.png)
 
-The same stack evolves through foundation, malware-protection upgrade, and final employee portal; the diagram shows the final state. CloudFormation manages the application infrastructure. AWS resources are regional in us-east-1, with CloudFront as the global edge. There is no provisioned VPC/NAT, EC2 or RDS component.
+The diagram shows the final CloudFormation stack. CloudFront serves the employee portal globally while the intake API, private storage and processing workflow run in a single AWS Region. The application uses managed services and requires no dedicated VPC, NAT gateway, EC2 instance or RDS database.
 
 ## Request and data paths
 

@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Illustrated walkthrough](IMPLEMENTATION.md) · [Evidence index](EVIDENCE.md)
 
-I tested the stack in N. Virginia on December 25, 2026. The expected result for a suspicious upload was a denial. For the two injected failures, I checked both the alert and the recovery.
+I checked that a suspicious upload stopped before extraction. For each of the two failures I introduced, I verified the alert and the recovery of the original submission.
 
 ## Foundation and reliability
 

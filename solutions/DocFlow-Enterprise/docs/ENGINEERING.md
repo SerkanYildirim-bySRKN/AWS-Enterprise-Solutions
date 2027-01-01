@@ -4,7 +4,7 @@
 
 ## How the stack evolved
 
-I deployed the foundation in N. Virginia on December 25, 2026. I used the same CloudFormation stack for both updates so existing records, queues and stored files remained available as I added new controls.
+I updated the same CloudFormation stack twice so existing records, queues and stored files remained available as I added new controls.
 
 | Version | Change | What I checked before proceeding |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ I deployed the foundation in N. Virginia on December 25, 2026. I used the same C
 | [Malware protection](../infrastructure/docflow-enterprise-security-upgrade/template.yaml) | GuardDuty scanning on the incoming prefix and a version-specific read policy | A clean incident report completed. The blocked test object returned HTTP 403. |
 | [Employee portal](../infrastructure/docflow-enterprise-portal/template.yaml) | CloudFront, Cognito, owner index and authenticated routes | Each synthetic employee saw a separate workspace. The API denied the first employee access to the Finance invoice. |
 
-The templates capture the portal at the end of the December 25 deployment. The later classification and reporting integrations belong to the wider enterprise environment. The [architecture notes](ARCHITECTURE.md) trace the request from the browser to private result storage.
+The final template includes the employee portal. Sentinel supplies classification records and CloudSight handles reporting through separate integrations. The [architecture notes](ARCHITECTURE.md) trace the request from the browser to private result storage.
 
 ## Authorization boundaries
 
@@ -22,7 +22,7 @@ Short-lived upload and result URLs convey access to one operation. Anyone holdin
 
 ## Classification results
 
-CloudSight compared submission outcomes with classification records in the December 28 Athena batch. The query returned the following groups at 21:34 UTC. A document can finish text extraction before a matching classification appears.
+I used Athena to compare DocFlow submission outcomes with Sentinel classification records in CloudSight. A document can finish text extraction before a matching classification appears.
 
 | Outcome | Classification record | Protected view | Documents |
 | --- | --- | --- | ---: |
@@ -38,6 +38,6 @@ The first two rows account for both matched documents. The other nine completed 
 
 The oldest intake message and the number of visible dead-letter messages helped distinguish a slow dispatcher from a failed workflow. I checked the failure emails against the corresponding document IDs and used CloudWatch alarms to track the queue and workflow state. The [operations guide](OPERATIONS.md) lists the response for each alarm.
 
-I retired the deployment during the December 31 enterprise cleanup. The [cost guide](COST-OPTIMIZATION.md) identifies the services that drove usage. The account-wide bill covered several systems, so I did not assign its total to DocFlow.
+I retired DocFlow as part of the enterprise cleanup. The [cost guide](COST-OPTIMIZATION.md) identifies the services that drove usage. The account-wide bill covered several systems, so I did not assign its total to DocFlow.
 
 [Cleanup procedure](CLEANUP.md) · [Local validation](VALIDATION.md) · [AWS references](REFERENCES.md)

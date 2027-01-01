@@ -19,12 +19,12 @@ The solutions address highly available infrastructure, secure document processin
 The enterprise architecture connects five solutions across infrastructure, applications, security, recovery and analytics.
 
 <p align="center">
-  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/">
+  <a href="https://aws.bysrkn.com/architecture/enterprise/">
     <img src="architecture/enterprise/assets/enterprise-architecture.png" alt="AWS Enterprise Solutions — Interactive Enterprise Architecture" width="100%">
   </a>
 </p>
 
-**[Explore the Interactive Enterprise Architecture](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/)** · [Offline Architecture Explorer](architecture/enterprise/index.html)
+**[Explore the Interactive Enterprise Architecture](https://aws.bysrkn.com/architecture/enterprise/)** · [Offline Architecture Explorer](architecture/enterprise/index.html)
 
 ### Enterprise Solutions Video Presentation
 
@@ -51,7 +51,7 @@ Secure multi-tier application infrastructure with private EC2 instances, load ba
 ---
 
 <p align="center">
-  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-2">
+  <a href="solutions/DocFlow-Enterprise/README.md">
     <img src="assets/banners/docflow-enterprise.png" alt="DocFlow Enterprise — secure serverless document processing" width="100%">
   </a>
 </p>
@@ -62,12 +62,12 @@ An employee-facing document platform combining identity management, malware scre
 
 **Core services:** AWS Lambda · Amazon Cognito · Amazon API Gateway · AWS Step Functions · Amazon Textract · Amazon SQS · Amazon GuardDuty
 
-[Explore DocFlow Enterprise](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-2)
+[Explore DocFlow Enterprise](solutions/DocFlow-Enterprise/README.md)
 
 ---
 
 <p align="center">
-  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-3">
+  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-3">
     <img src="assets/banners/sentinel-cloud-security.png" alt="Sentinel Cloud Security — security and information governance" width="100%">
   </a>
 </p>
@@ -78,12 +78,12 @@ Cloud auditing, sensitive-data discovery and access governance designed to ident
 
 **Core services:** Amazon Macie · AWS CloudTrail · Amazon EventBridge · AWS IAM · Amazon S3 · Amazon CloudWatch
 
-[Explore Sentinel Cloud Security](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-3)
+[Explore Sentinel Cloud Security](https://aws.bysrkn.com/architecture/enterprise/#view-3)
 
 ---
 
 <p align="center">
-  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-4">
+  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-4">
     <img src="assets/banners/resilience-cloud.png" alt="Resilience Cloud — incident response and disaster recovery" width="100%">
   </a>
 </p>
@@ -94,12 +94,12 @@ Coordinated security incident response, document recovery, cross-Region backup v
 
 **Core services:** AWS Backup · Amazon GuardDuty · Amazon EventBridge · AWS Step Functions · AWS Lambda · Amazon EC2 · Amazon CloudWatch
 
-[Explore Resilience Cloud](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-4)
+[Explore Resilience Cloud](https://aws.bysrkn.com/architecture/enterprise/#view-4)
 
 ---
 
 <p align="center">
-  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-5">
+  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-5">
     <img src="assets/banners/cloudsight-analytics.png" alt="CloudSight Analytics — enterprise analytics and operational intelligence" width="100%">
   </a>
 </p>
@@ -108,7 +108,7 @@ Coordinated security incident response, document recovery, cross-Region backup v
 
 Consolidated operational information from multiple enterprise systems to identify business-process relationships, track service requests and investigate outstanding issues.
 
-[Explore CloudSight Analytics](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-5)
+[Explore CloudSight Analytics](https://aws.bysrkn.com/architecture/enterprise/#view-5)
 
 ## From independent solutions to an integrated enterprise
 

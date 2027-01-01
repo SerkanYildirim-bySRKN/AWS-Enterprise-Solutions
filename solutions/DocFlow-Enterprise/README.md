@@ -1,149 +1,154 @@
 <p align="center">
-  <img src="assets/banners/aws-enterprise-solutions.png" alt="AWS Enterprise Solutions — AWS Solutions Architecture Portfolio, by SRKN" width="100%">
+  <img src="assets/docflow.png" width="100%" alt="DocFlow Enterprise, secure serverless document processing on AWS, by SRKN">
 </p>
 
-# AWS Enterprise Solutions
+# DocFlow Enterprise
 
-## Project Overview
+**Secure document processing and employee self-service on AWS**
 
-Modern enterprises require more than individually functioning cloud services. Their infrastructure, applications, security controls, recovery mechanisms and operational data must work together to support business objectives.
+DocFlow Enterprise gives employees at Awesome IT Support (AITS) one place to submit purchase orders, invoices and receipts, track their progress and retrieve the original files alongside searchable text and structured JSON.
 
-I designed, implemented and validated five interconnected AWS solutions for **Awesome IT Support (AITS)**, a fictional enterprise with evolving business and technology requirements.
+**When a document stops processing, what should support do next?** A damaged PDF needs a replacement. A suspicious file must stay blocked. If a processing service fails, support should be able to recover the submission without asking the employee to upload it again.
 
-The solutions address highly available infrastructure, secure document processing, information governance, incident response, disaster recovery and operational intelligence. Together, they demonstrate how architectural decisions evolve as an organization's requirements become more complex.
+I built a separate path for each case and tested what employees saw in the portal, which alerts reached support and whether the original submission could be recovered.
 
-[Enterprise architecture](#integrated-enterprise-architecture) · [Enterprise solutions](#enterprise-solutions) · [Solution integration](#from-independent-solutions-to-an-integrated-enterprise) · [Engineering capabilities](#engineering-capabilities) · [Solution validation](#solution-validation)
+**[Explore the illustrated implementation](docs/IMPLEMENTATION.md)** · **[Watch the portal demonstrations](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/)**
 
-## Integrated enterprise architecture
+[Architecture](#architecture) · [Design decisions](#design-decisions) · [Implementation](#implementation-and-validation) · [Results](#results) · [Enterprise integration](#enterprise-integration) · [Source and evidence](#source-and-evidence)
 
-The enterprise architecture connects five solutions across infrastructure, applications, security, recovery and analytics.
+## Architecture
+
+Employees sign in through Amazon Cognito. API Gateway validates the token, and a Lambda function creates a document record in DynamoDB. The browser receives a short-lived upload URL and sends the file directly to a private S3 bucket.
 
 <p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/">
-    <img src="architecture/enterprise/assets/enterprise-architecture.png" alt="AWS Enterprise Solutions — Interactive Enterprise Architecture" width="100%">
-  </a>
+  <a href="https://aws.bysrkn.com/solutions/DocFlow-Enterprise/architecture/"><img src="architecture/DocFlow-AWS-Architecture.gif" alt="DocFlow architecture showing intake, processing, access controls and recovery" width="100%"></a>
 </p>
 
-**[Explore the Interactive Enterprise Architecture](https://aws.bysrkn.com/architecture/enterprise/)** · [Offline Architecture Explorer](architecture/enterprise/index.html)
+**[Open the architecture explorer](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/architecture/)** · [Overview](architecture/overview.png) · [Processing](architecture/processing.png) · [Security](architecture/security.png) · [Recovery](architecture/reliability.png)
 
-### Enterprise Solutions Video Presentation
+Once S3 accepts the upload, the employee can leave the page. Amazon SQS holds the event until a dispatcher starts the Step Functions workflow. The worker waits for GuardDuty to clear the exact file version before reading it. For a valid document, Amazon Textract extracts the text, and the workflow stores the results in a separate private bucket. The employee can return to the portal to check the status and retrieve the results.
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=NU-DFlgCKFo">
-    <img src="./assets/enterprise-overview.webp"
-         width="25%"
-         alt="AWS Enterprise Solutions">
-    <br><br>
-    <strong>Watch the Enterprise Solutions Presentation on YouTube ▶</strong>
-  </a>
-</p>
+## Design decisions
 
-## Enterprise solutions
-
-### CloudOps Enterprise
-
-Secure multi-tier application infrastructure with private EC2 instances, load balancing, persistent data storage and automatic compute recovery. The service desk supports ticket creation, status updates and file attachments through a controlled entry point.
-
-**Core services:** Amazon EC2 · Amazon VPC · Elastic Load Balancing · EC2 Auto Scaling · Amazon CloudFront · Amazon DynamoDB · Amazon S3
-
-[Explore CloudOps Enterprise](solutions/CloudOps-Enterprise/README.md)
-
----
-
-<p align="center">
-  <a href="solutions/DocFlow-Enterprise/README.md">
-    <img src="assets/banners/docflow-enterprise.png" alt="DocFlow Enterprise — secure serverless document processing" width="100%">
-  </a>
-</p>
-
-### DocFlow Enterprise
-
-An employee-facing document platform combining identity management, malware screening, automated text extraction and owner-restricted access. Successful, invalid and suspicious submissions follow distinct processing paths.
-
-**Core services:** AWS Lambda · Amazon Cognito · Amazon API Gateway · AWS Step Functions · Amazon Textract · Amazon SQS · Amazon GuardDuty
-
-[Explore DocFlow Enterprise](solutions/DocFlow-Enterprise/README.md)
-
----
-
-<p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-3">
-    <img src="assets/banners/sentinel-cloud-security.png" alt="Sentinel Cloud Security — security and information governance" width="100%">
-  </a>
-</p>
-
-### Sentinel Cloud Security
-
-Cloud auditing, sensitive-data discovery and access governance designed to identify confidential information and enforce appropriate protection. Classification findings support a shared document catalogue, protected content access and employee-specific audit records.
-
-**Core services:** Amazon Macie · AWS CloudTrail · Amazon EventBridge · AWS IAM · Amazon S3 · Amazon CloudWatch
-
-[Explore Sentinel Cloud Security](https://aws.bysrkn.com/architecture/enterprise/#view-3)
-
----
-
-<p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-4">
-    <img src="assets/banners/resilience-cloud.png" alt="Resilience Cloud — incident response and disaster recovery" width="100%">
-  </a>
-</p>
-
-### Resilience Cloud
-
-Coordinated security incident response, document recovery, cross-Region backup verification and restoration of application capacity while preserving investigative evidence.
-
-**Core services:** AWS Backup · Amazon GuardDuty · Amazon EventBridge · AWS Step Functions · AWS Lambda · Amazon EC2 · Amazon CloudWatch
-
-[Explore Resilience Cloud](https://aws.bysrkn.com/architecture/enterprise/#view-4)
-
----
-
-<p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-5">
-    <img src="assets/banners/cloudsight-analytics.png" alt="CloudSight Analytics — enterprise analytics and operational intelligence" width="100%">
-  </a>
-</p>
-
-### CloudSight Analytics
-
-Consolidated operational information from multiple enterprise systems to identify business-process relationships, track service requests and investigate outstanding issues.
-
-[Explore CloudSight Analytics](https://aws.bysrkn.com/architecture/enterprise/#view-5)
-
-## From independent solutions to an integrated enterprise
-
-Each solution addresses a distinct business requirement while contributing to the wider AITS environment.
-
-| Enterprise capability | How it contributes |
+| Business objective | Engineering decision |
 | --- | --- |
-| CloudOps Enterprise | Establishes the enterprise service desk and reliable infrastructure. |
-| DocFlow Enterprise | Modernizes employee document submission, processing and retrieval. |
-| Sentinel Cloud Security | Introduces sensitive-data discovery, information governance and protected access. |
-| Resilience Cloud | Coordinates incident response and business-service recovery. |
-| CloudSight Analytics | Brings operational records together to reveal business-process relationships and outstanding issues. |
+| Keep each employee’s documents private | Derive ownership from the signed-in identity and check it again on every request for a document, result or original file. |
+| Keep suspicious uploads away from extraction | Check the scan result in the worker and enforce a second read restriction in S3. |
+| Recover a submission without a second upload | Preserve the document record and choose the recovery action based on where processing stopped. |
+| Give support enough information to act | Track queue and workflow health in CloudWatch and send distinct failure and security alerts through SNS. |
 
-## Engineering capabilities
+## Implementation and validation
 
-| Architecture discipline | Demonstrated capabilities |
+I updated one CloudFormation stack in three stages. I tested failure recovery first, added malware screening and then brought the workflow into the employee portal.
+
+### 1. Document processing and recovery
+
+I started with the intake API. Signed requests for a PDF and a JPEG completed successfully. The API rejected an unsigned request with HTTP 403. A malformed PDF reached validation and stopped there, avoiding another attempt with the same unusable file.
+
+Then I interrupted two submissions at different points. **The change request needed a second attempt. The invoice recovered on its first.**
+
+| Where processing stopped | How I recovered the submission |
 | --- | --- |
-| Infrastructure architecture | Multi-AZ topology, private networking and load balancing |
-| Application modernization | Serverless and event-driven workflows |
-| Infrastructure as Code | Repeatable CloudFormation deployments |
-| Cloud security | Identity, encryption, data classification and access governance |
-| Reliability | Automatic recovery, controlled failure testing and cross-Region backup |
-| Observability | Logging, monitoring, alerts and audit records |
-| Data architecture | Distributed storage, operational reporting and analytics |
+| The worker failed after the change request entered the workflow. | I cleared the fault and [retried the same document](evidence/screenshots/02-failure-recovery-retry-success.webp). It completed on attempt two. |
+| The dispatcher failed before the invoice entered the workflow. | Repeated deliveries moved the event to the SQS dead-letter queue. I restored the dispatcher and returned the event to the intake queue. |
 
-## Solution validation
+<p align="center">
+  <a href="evidence/screenshots/02-failure-recovery-redrive-completed.webp"><img src="evidence/screenshots/02-failure-recovery-redrive-completed.webp" width="626" alt="Service invoice completed on its first workflow attempt after queue recovery"></a>
+</p>
 
-The five solutions include functional validation, security testing, controlled failure scenarios and operational evidence.
+<sub>SQS had delivered the invoice event several times, but the dispatcher had never started its workflow. That explains the first-attempt success after recovery.</sub>
 
-Each solution provides its architectural decisions, implementation journey and verified engineering outcomes.
+I checked that [both queues were empty](evidence/screenshots/02-failure-recovery-queues-empty-console.webp) before moving on.
 
-## About this portfolio
+[Follow document intake](docs/IMPLEMENTATION.md#document-intake) · [Trace both recovery tests](docs/IMPLEMENTATION.md#failure-recovery)
 
-Enterprise cloud architecture brings together business requirements, infrastructure, application design, security, reliability and operational management.
+### 2. Malware screening
 
-These five interconnected solutions explore how those disciplines complement one another within an evolving AWS environment.
+I added GuardDuty Malware Protection for S3 and tested it with a clean incident report and the harmless EICAR test signature. The report completed normally. GuardDuty flagged the test file, the workflow stopped before extraction and a [security alert](evidence/screenshots/03-malware-protection-eicar-security-sns.webp) identified the submission.
 
-**Designed, implemented and documented [by SRKN](https://github.com/SerkanYildirim-bySRKN).**
+To check whether storage enforced the same restriction, I requested the blocked file’s metadata directly from S3.
+
+<p align="center">
+  <a href="evidence/screenshots/03-malware-protection-eicar-tag-denial.webp"><img src="evidence/screenshots/03-malware-protection-eicar-tag-denial.webp" width="880" alt="GuardDuty threat tag followed by an S3 HeadObject denial"></a>
+</p>
+
+<sub>GuardDuty tagged the object version THREATS_FOUND. S3 denied the HeadObject request with HTTP 403.</sub>
+
+[Follow the scan and storage checks](docs/IMPLEMENTATION.md#malware-screening)
+
+### 3. Employee portal
+
+I added a CloudFront portal backed by a private S3 origin and signed in as an employee. I submitted two purchase orders, a receipt, the EICAR test file and a malformed PDF.
+
+<p align="center">
+  <a href="evidence/screenshots/04-employee-portal-portal-final-dashboard.webp"><img src="evidence/screenshots/04-employee-portal-portal-final-dashboard.webp" alt="Employee dashboard showing three completed documents and two unsuccessful submissions" width="900"></a>
+</p>
+
+**Two files appeared under Failed / blocked.** Opening each record explained the difference. The PDF had passed its malware scan, but the processor could not read it. The employee needed to supply a valid copy. The other file had triggered a security alert and remained blocked. Neither record offered a retry.
+
+For the completed purchase order, I opened the extracted text and retrieved the original file, plain text and JSON from the same record.
+
+[Explore the portal](docs/IMPLEMENTATION.md#employee-portal) · [Follow a submission](docs/IMPLEMENTATION.md#document-processing) · [Watch result retrieval](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/#results)
+
+### Access controls
+
+I signed in as a second employee in Finance and submitted a [service invoice](evidence/screenshots/05-employee-isolation-finance-invoice-completed.webp). The first employee’s [dashboard](evidence/screenshots/05-employee-isolation-original-user-five.webp) still showed the same five submissions. That confirmed the list was filtered. Could the first employee still retrieve the invoice by knowing its document ID?
+
+I used the first employee’s session to request the Finance record, its extracted results and the original file directly through the API.
+
+<p align="center">
+  <a href="evidence/screenshots/05-employee-isolation-api-ownership-check.webp"><img src="evidence/screenshots/05-employee-isolation-api-ownership-check.webp" width="548" alt="API returned HTTP 200 for an owned record and HTTP 404 for each of three requests for another employee’s invoice"></a>
+</p>
+
+<sub>The employee’s own record returned HTTP 200. All three requests for the Finance invoice returned HTTP 404.</sub>
+
+[Review the ownership checks](docs/IMPLEMENTATION.md#ownership-and-monitoring) · [Read the security design](docs/SECURITY.md)
+
+## Results
+
+| Scenario | Observed outcome |
+| --- | --- |
+| [Purchase order](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/#purchase-order) | Textract returned 90 lines across two pages. |
+| [Receipt](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/#receipt) | Textract returned 31 lines from one JPEG. |
+| [Malformed PDF](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/#invalid) | The scan was clean. Validation failed and retry was disabled. |
+| [EICAR test file](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/#blocked) | Processing stopped before extraction. S3 denied access and SNS sent a security alert. |
+| Worker failure | The same change request completed on its second workflow attempt. |
+| Dispatcher failure | The invoice completed on its first workflow attempt after queue recovery. Both queues emptied. |
+| Employee isolation | The API allowed the owner’s request and denied all three requests for the other employee’s invoice. |
+| [Result retrieval](https://aws.bysrkn.com/solutions/DocFlow-Enterprise/demos/#results) | The employee retrieved the original document, plain text and JSON. |
+
+[Review the complete test results](docs/TESTING.md)
+
+## Enterprise integration
+
+**How many completed documents also had a classification record?** I used CloudSight Analytics to compare DocFlow submissions with records from Sentinel Cloud Security.
+
+Across 15 submissions, 11 completed, two were blocked during screening and two failed validation. Only two of the 11 completed documents had a matching record.
+
+| Classification outcome | Completed documents |
+| --- | ---: |
+| Confidential, with protected viewing enabled | 1 |
+| No custom identifier match | 1 |
+| No matching classification record | 9 |
+
+I kept those nine documents in a separate group. A successful extraction tells us that Textract could read a file. It tells us nothing about whether that file contained sensitive information.
+
+[Review the Athena results](docs/ENGINEERING.md#classification-results) · [Explore DocFlow on the enterprise map](https://aws.bysrkn.com/architecture/enterprise/#view-2) · [Open CloudSight Analytics](https://aws.bysrkn.com/architecture/enterprise/#view-dashboard)
+
+## Operations
+
+When a submission stalls, I first check whether a workflow started. The age of the oldest intake message and the dead-letter queue depth help locate a delivery problem. If a workflow did start, its execution history shows where processing stopped.
+
+[Alarm and recovery runbook](docs/OPERATIONS.md) · [Cost considerations](docs/COST-OPTIMIZATION.md) · [Cleanup procedure](docs/CLEANUP.md)
+
+## Source and evidence
+
+| Resource | What it covers |
+| --- | --- |
+| [Illustrated implementation](docs/IMPLEMENTATION.md) | The build sequence, commands, screenshots and portal demonstrations |
+| [Engineering notes](docs/ENGINEERING.md) | Stack changes, authorization decisions and classification results |
+| [CloudFormation and Lambda](infrastructure/README.md) | The three stack versions, processing logic and tests |
+| [Employee portal](infrastructure/docflow-enterprise-portal/web/) · [Test documents](application/README.md) | Browser code and synthetic business documents |
+| [Architecture diagrams](docs/DIAGRAMS.md) · [Explorer source](architecture/explorer-source/README.md) | Editable diagrams and the interactive explorer |
+
+**Designed and implemented by SRKN · Awesome IT Support (AITS)** · [AWS Enterprise Solutions](../../README.md#enterprise-solutions)
