@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocFlow Enterprise | Portal demonstrations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071321;color:#f1f7ff;font:16px/1.55 system-ui,sans-serif;color-scheme:dark}
+a{color:#77e6d1;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,video:focus-visible{outline:3px solid #ffb443;outline-offset:3px}
+header,main,footer{max-width:1340px;margin:auto;padding:20px clamp(18px,4vw,56px)}header,footer,.meta{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+header{border-bottom:1px solid #263b50}header span,footer strong{color:#ffb443}header b{font-size:18px}header nav{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}
+header a,footer{color:#c5d7eb}h1,h2{letter-spacing:-.035em;line-height:1.2}h1{font-size:clamp(26px,4vw,42px);margin:10px 0 24px}h2{font-size:clamp(21px,2.5vw,30px);margin:16px 0 8px}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,27%);gap:24px;align-items:start}
+video{display:block;width:100%;aspect-ratio:16/9;border:1px solid #2c465b;border-radius:14px;background:#030b15}
+.meta,footer{font-size:14px;color:#aac2d9}.meta{margin-top:18px}.meta span:first-child{font-weight:650;color:#72e7d0}p{margin:0 0 16px;color:#c5d7eb;max-width:68ch}
+.playlist{display:grid;gap:9px}.playlist a{display:grid;align-items:center;grid-template-columns:48px 1fr auto;gap:12px;background:#0e2136;color:#edf6ff;padding:12px;border-radius:12px;border:1px solid #253f58;font-size:14px}
+.playlist a:hover{background:#162e47;text-decoration:none}.playlist a[aria-current=true]{border-color:#55dfc3;background:#0d313a}
+.playlist .art{display:block;position:relative;width:48px;height:44px;overflow:hidden;border-radius:7px;background:#021326}.playlist img{display:block;position:absolute;width:90px;height:auto;top:0;left:-21px}
+.playlist small{color:#aec9df;font-variant-numeric:tabular-nums}.playlist a[aria-current=true] small{color:#77e6d1}
+footer{border-top:1px solid #263b50;margin-top:26px}footer b{font-weight:500}
+@media(max-width:920px){.deck{grid-template-columns:1fr;gap:12px}.playlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:630px){.playlist{grid-template-columns:1fr}header{gap:8px}.meta{gap:4px}main{padding-top:12px}}
+</style>
+</head>
+<body>
+<header><b><span>AITS</span> / DocFlow Enterprise</b><nav aria-label="Project"><a href="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/README.md">Case study ↗</a><a href="../architecture/index.html">Architecture</a><a href="../../../architecture/enterprise/index.html#view-2">Enterprise map</a></nav></header>
+<main><h1>Portal demonstrations</h1>
+<div class="deck">
+<section aria-label="Active recording">
+<video id="player" controls playsinline preload="metadata" aria-label="Portal demonstration" src="../evidence/videos/01-clean-purchase-order.mp4"></video>
+<div aria-live="polite">
+<div class="meta"><span id="category">Employee portal</span><span id="duration">Silent recording</span></div>
+<h2 id="title">Purchase order</h2><p id="description">Watch the purchase order move through screening and text extraction.</p>
+</div>
+<a id="evidence" href="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/docs/IMPLEMENTATION.md#document-processing">Read the corresponding test →</a>
+</section>
+<nav class="playlist" aria-label="Select a recording">
+<a href="#purchase-order" data-src="../evidence/videos/01-clean-purchase-order.mp4" data-description="A two-page PDF produced 90 lines of text." data-category="Document processing" data-evidence="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/docs/IMPLEMENTATION.md#p02-and-p03-clean-pdf-and-jpeg"><span class="art"><img src="../assets/navigation/area-foundation.png" alt=""></span><b>Purchase order</b><small>28 s</small></a>
+<a href="#receipt" data-src="../evidence/videos/02-clean-receipt.mp4" data-description="A JPEG receipt produced 31 lines. The employee searched the extracted text." data-category="Document processing" data-evidence="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/docs/IMPLEMENTATION.md#p02-and-p03-clean-pdf-and-jpeg"><span class="art"><img src="../assets/navigation/area-processing.png" alt=""></span><b>Receipt search</b><small>46 s</small></a>
+<a href="#blocked" data-src="../evidence/videos/03-eicar-blocked.mp4" data-description="GuardDuty flagged the EICAR test signature. The workflow stopped before text extraction." data-category="Security control" data-evidence="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/docs/IMPLEMENTATION.md#p04-portal-malware-blocking"><span class="art"><img src="../assets/navigation/area-protection.png" alt=""></span><b>Malware blocked</b><small>23 s</small></a>
+<a href="#invalid" data-src="../evidence/videos/04-invalid-document.mp4" data-description="The file passed malware screening. A format check rejected the document and disabled retry." data-category="File validation" data-evidence="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/docs/IMPLEMENTATION.md#p05-clean-scan-but-failed-document-validation"><span class="art"><img src="../assets/navigation/area-recovery.png" alt=""></span><b>Invalid PDF</b><small>18 s</small></a>
+<a href="#results" data-src="../evidence/videos/05-original-text-json-downloads.mp4" data-description="Selected excerpts show the PDF, receipt and controls for the original, text and JSON files." data-category="Employee workspace" data-evidence="https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/blob/main/solutions/DocFlow-Enterprise/docs/IMPLEMENTATION.md#p09-retrieve-originals-and-extraction-results"><span class="art"><img src="../assets/navigation/area-ownership.png" alt=""></span><b>Result retrieval</b><small>27 s</small></a>
+<a href="#architecture" data-src="../architecture/DocFlow-AWS-Architecture.mp4" data-description="Trace the upload, processing, security and recovery paths in four architecture diagrams." data-category="Architecture" data-evidence="../architecture/index.html"><span class="art"><img src="../assets/navigation/area-portal.png" alt=""></span><b>Architecture tour</b><small>24 s</small></a>
+</nav></div>
+</main>
+<footer><span>Awesome IT Support · December 2026</span><b>by <strong>SRKN</strong></b></footer>
+<script>
+const items = Array.from(document.querySelectorAll('.playlist a'));
+const byId = id => document.getElementById(id);
+function selectClip(){
+ const active = items.find(a => a.hash === location.hash) || items[0];
+ for(const a of items) a.setAttribute('aria-current', String(a === active));
+ const data = active.dataset;
+ const player = byId('player');
+ if(player.getAttribute('src') !== data.src) {
+  player.pause();
+  player.src = data.src;
+  player.load();
+ }
+ const title = active.querySelector('b').textContent;
+ player.setAttribute('aria-label', title);
+ byId('title').textContent = title;
+ byId('category').textContent = data.category;
+ byId('duration').textContent = active.querySelector('small').textContent + ' · Silent';
+ byId('description').textContent = data.description;
+ byId('evidence').href = data.evidence;
+ byId('evidence').textContent = data.category === 'Architecture' ? 'Explore the architecture →' : 'Read the corresponding test →';
+ document.title = title + ' | DocFlow Enterprise';
+}
+window.addEventListener('hashchange', selectClip);
+selectClip();
+</script>
+</body></html>
