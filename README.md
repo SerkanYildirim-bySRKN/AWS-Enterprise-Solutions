@@ -81,7 +81,7 @@ Cloud auditing, sensitive-data discovery and access governance designed to ident
 ---
 
 <p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-4">
+  <a href="solutions/Resilience-Cloud/README.md">
     <img src="assets/banners/resilience-cloud.png" alt="Resilience Cloud — incident response and disaster recovery" width="100%">
   </a>
 </p>
@@ -92,7 +92,7 @@ Coordinated security incident response, document recovery, cross-Region backup v
 
 **Core services:** AWS Backup · Amazon GuardDuty · Amazon EventBridge · AWS Step Functions · AWS Lambda · Amazon EC2 · Amazon CloudWatch
 
-[Explore Resilience Cloud](https://aws.bysrkn.com/architecture/enterprise/#view-4)
+[Explore Resilience Cloud](solutions/Resilience-Cloud/README.md) · [Replay an incident](https://aws.bysrkn.com/solutions/Resilience-Cloud/replay/)
 
 ---
 

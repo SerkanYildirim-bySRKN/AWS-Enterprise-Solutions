@@ -1,0 +1,236 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'AITS Resilience Cloud | Dedicated scoped IAM service roles for on-demand S3 backup, same-account cross-Region copy, and restore into the isolated recovery bucket.'
+Parameters:
+  ResourcePrefix:
+    Type: String
+    Default: aits-resilience
+    AllowedPattern: '[a-z][a-z0-9-]{2,24}'
+  PrimaryVaultKeyArn:
+    Type: String
+    Description: Exact EncryptionKeyArn returned by the primary AWS Backup vault.
+    AllowedPattern: 'arn:[a-z0-9-]+:kms:us-east-1:[0-9]{12}:key/[a-zA-Z0-9-]+'
+  RecoveryVaultKeyArn:
+    Type: String
+    Description: Exact EncryptionKeyArn returned by the recovery AWS Backup vault.
+    AllowedPattern: 'arn:[a-z0-9-]+:kms:us-west-2:[0-9]{12}:key/[a-zA-Z0-9-]+'
+Resources:
+  BackupCopyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: AITS isolated S3 snapshot backup and copy role. No access to DocFlow, CloudOps or Sentinel objects.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: backup.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ScopedS3BackupAndCopy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Resource-level permissions are confined to the drill bucket.
+              - Sid: DrillBucketMetadata
+                Effect: Allow
+                Action:
+                  - s3:GetBucketTagging
+                  - s3:GetInventoryConfiguration
+                  - s3:ListBucketVersions
+                  - s3:ListBucket
+                  - s3:GetBucketVersioning
+                  - s3:GetBucketLocation
+                  - s3:GetBucketAcl
+                  - s3:GetBucketNotification
+                  - s3:ListTagsForResource
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1'
+              - Sid: DrillObjectRead
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:GetObjectAcl
+                  - s3:GetObjectVersionAcl
+                  - s3:GetObjectTagging
+                  - s3:GetObjectVersionTagging
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1/*'
+              # AWS Backup's documented S3 service permissions include these
+              # bucket configuration APIs. They are allowed only on the drill bucket.
+              - Sid: DrillBackupConfiguration
+                Effect: Allow
+                Action:
+                  - s3:PutInventoryConfiguration
+                  - s3:PutBucketNotification
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1'
+              # Discovery APIs do not support a resource-level scope; no object
+              # content access or modification is granted by this statement.
+              - Sid: BackupDiscovery
+                Effect: Allow
+                Action:
+                  - s3:ListAllMyBuckets
+                  - cloudwatch:GetMetricData
+                  - tag:GetResources
+                  - events:ListRules
+                Resource: '*'
+              # V1.1: CloudTrail showed AccessDenied for DescribeRule and PutRule
+              # on this exact AWS Backup-managed rule during on-demand S3 backup.
+              # Include the documented rule lifecycle actions on that rule only.
+              - Sid: BackupManagedEventRule
+                Effect: Allow
+                Action:
+                  - events:DescribeRule
+                  - events:PutRule
+                  - events:PutTargets
+                  - events:ListTargetsByRule
+                  - events:EnableRule
+                  - events:DisableRule
+                  - events:RemoveTargets
+                  - events:DeleteRule
+                Resource: !Sub 'arn:${AWS::Partition}:events:us-east-1:${AWS::AccountId}:rule/AwsBackupManagedRule-BucketSystemTag'
+              # Only the two named Resilience vaults are eligible destinations
+              # or vault metadata targets for this role.
+              - Sid: ResilienceVaultMetadata
+                Effect: Allow
+                Action: backup:DescribeBackupVault
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:backup:us-east-1:${AWS::AccountId}:backup-vault:${ResourcePrefix}-primary'
+                  - !Sub 'arn:${AWS::Partition}:backup:us-west-2:${AWS::AccountId}:backup-vault:${ResourcePrefix}-recovery'
+              - Sid: CopyIntoRecoveryVault
+                Effect: Allow
+                Action: backup:CopyIntoBackupVault
+                Resource: !Sub 'arn:${AWS::Partition}:backup:us-west-2:${AWS::AccountId}:backup-vault:${ResourcePrefix}-recovery'
+              # Recovery point IDs are generated at runtime. Restrict source
+              # Region, account, and Project tag. Start backup with Project=Resilience.
+              - Sid: CopyResilienceRecoveryPoint
+                Effect: Allow
+                Action: backup:CopyFromBackupVault
+                Resource: !Sub 'arn:${AWS::Partition}:backup:us-east-1:${AWS::AccountId}:recovery-point:*'
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: Resilience
+              - Sid: RecoveryPointTagging
+                Effect: Allow
+                Action: backup:TagResource
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:backup:us-east-1:${AWS::AccountId}:recovery-point:*'
+                  - !Sub 'arn:${AWS::Partition}:backup:us-west-2:${AWS::AccountId}:recovery-point:*'
+              # SSE-S3 is used for the document bucket, so no source S3
+              # customer-managed key is needed. Vault key access uses exact ARNs.
+              - Sid: VaultKeyMetadata
+                Effect: Allow
+                Action: kms:DescribeKey
+                Resource:
+                  - !Ref PrimaryVaultKeyArn
+                  - !Ref RecoveryVaultKeyArn
+              - Sid: VaultKeyUse
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                  - kms:GenerateDataKeyWithoutPlaintext
+                  - kms:ReEncryptFrom
+                  - kms:ReEncryptTo
+                Resource:
+                  - !Ref PrimaryVaultKeyArn
+                  - !Ref RecoveryVaultKeyArn
+                Condition:
+                  StringLike:
+                    kms:ViaService: 'backup.*.amazonaws.com'
+              - Sid: VaultServiceGrants
+                Effect: Allow
+                Action: kms:CreateGrant
+                Resource:
+                  - !Ref PrimaryVaultKeyArn
+                  - !Ref RecoveryVaultKeyArn
+                Condition:
+                  Bool:
+                    kms:GrantIsForAWSResource: 'true'
+      Tags:
+        - Key: Organization
+          Value: AITS
+        - Key: Project
+          Value: Resilience
+        - Key: Solution
+          Value: ResilienceCloud
+        - Key: Purpose
+          Value: IsolatedBackupAndCopy
+  RestoreRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: AITS restore role limited to the existing Oregon recovery bucket.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: backup.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ScopedS3Restore
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: RecoveryBucketConfiguration
+                Effect: Allow
+                Action:
+                  - s3:ListBucketVersions
+                  - s3:ListBucket
+                  - s3:GetBucketVersioning
+                  - s3:GetBucketLocation
+                  - s3:GetBucketOwnershipControls
+                  - s3:PutBucketVersioning
+                  - s3:PutBucketOwnershipControls
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ResourcePrefix}-restore-${AWS::AccountId}-us-west-2'
+              - Sid: RecoveryObjectRestore
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:DeleteObject
+                  - s3:GetObjectAcl
+                  - s3:GetObjectVersionAcl
+                  - s3:PutObjectAcl
+                  - s3:PutObjectVersionAcl
+                  - s3:GetObjectTagging
+                  - s3:PutObjectTagging
+                  - s3:ListMultipartUploadParts
+                  - s3:PutObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ResourcePrefix}-restore-${AWS::AccountId}-us-west-2/*'
+              - Sid: RecoveryVaultMetadata
+                Effect: Allow
+                Action: backup:DescribeBackupVault
+                Resource: !Sub 'arn:${AWS::Partition}:backup:us-west-2:${AWS::AccountId}:backup-vault:${ResourcePrefix}-recovery'
+              - Sid: RecoveryKeyMetadata
+                Effect: Allow
+                Action: kms:DescribeKey
+                Resource: !Ref RecoveryVaultKeyArn
+              - Sid: RecoveryVaultKeyUse
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                Resource: !Ref RecoveryVaultKeyArn
+                Condition:
+                  StringLike:
+                    kms:ViaService: 'backup.*.amazonaws.com'
+              - Sid: RecoveryVaultGrants
+                Effect: Allow
+                Action: kms:CreateGrant
+                Resource: !Ref RecoveryVaultKeyArn
+                Condition:
+                  Bool:
+                    kms:GrantIsForAWSResource: 'true'
+      Tags:
+        - Key: Organization
+          Value: AITS
+        - Key: Project
+          Value: Resilience
+        - Key: Solution
+          Value: ResilienceCloud
+        - Key: Purpose
+          Value: IsolatedCrossRegionRestore
+Outputs:
+  BackupCopyRoleArn:
+    Value: !GetAtt BackupCopyRole.Arn
+  RestoreRoleArn:
+    Value: !GetAtt RestoreRole.Arn

@@ -1,0 +1,1078 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: AITS Resilience Cloud V1.1 | Isolated incident detection, configurable reported priority, notifications, approved
+  containment and local version recovery. Does not initiate any incident.
+Parameters:
+  ResourcePrefix:
+    Type: String
+    AllowedPattern: '[a-z][a-z0-9-]{2,24}'
+    Default: aits-resilience
+  TicketId:
+    Type: String
+    AllowedPattern: AITS-[A-F0-9]{12}
+    Description: Existing CloudOps exercise ticket ID.
+  ReportedPriority:
+    Type: String
+    Default: High
+    AllowedValues:
+    - Low
+    - Medium
+    - High
+    - Critical
+    Description: Reported priority of the referenced CloudOps exercise ticket, set at deployment; not a live status synchronization.
+  BaselineVersion:
+    Type: String
+    AllowedPattern: .{1,1024}
+    Description: Verified current S3 document version before incident.
+  BaselineSha256:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9+/]{43}='
+    Description: Base64 SHA-256 returned by S3 HeadObject.
+  BaselineSize:
+    Type: Number
+    MinValue: 1
+    MaxValue: 5242880
+    Description: Exact pre-incident document size in bytes.
+  BaselineModified:
+    Type: String
+    AllowedPattern: .{10,45}
+    Description: Pre-incident source version LastModified as UTC ISO timestamp.
+  OperationsTopicArn:
+    Type: String
+    AllowedPattern: arn:[a-z0-9-]+:sns:us-east-1:[0-9]{12}:[A-Za-z0-9_.-]+
+  SecurityTopicArn:
+    Type: String
+    AllowedPattern: arn:[a-z0-9-]+:sns:us-east-1:[0-9]{12}:[A-Za-z0-9_.-]+
+Resources:
+  IncidentRegistry:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: IncidentId
+        AttributeType: S
+      KeySchema:
+      - AttributeName: IncidentId
+        KeyType: HASH
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  ResponseLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${ResourcePrefix}-incident-response
+      RetentionInDays: 7
+  SimulationLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${ResourcePrefix}-incident-simulation
+      RetentionInDays: 7
+  SimulationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: ScopedSimulation
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: SimulationLogs
+            Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${ResourcePrefix}-incident-simulation:*
+          - Sid: SingleDrillObject
+            Effect: Allow
+            Action:
+            - s3:GetObject
+            - s3:DeleteObject
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1/documents/aits-public-service-overview.pdf
+          - Sid: ReadIncidentForContainmentTest
+            Effect: Allow
+            Action: dynamodb:GetItem
+            Resource:
+              Fn::GetAtt:
+              - IncidentRegistry
+              - Arn
+          - Sid: VerifyRecoveryPoints
+            Effect: Allow
+            Action: backup:DescribeRecoveryPoint
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:backup:us-east-1:${AWS::AccountId}:recovery-point:*
+            - Fn::Sub: arn:${AWS::Partition}:backup:us-west-2:${AWS::AccountId}:recovery-point:*
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  ResponseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: ScopedIncidentResponse
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: ResponseLogs
+            Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${ResourcePrefix}-incident-response:*
+          - Sid: IncidentRecords
+            Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            Resource:
+              Fn::GetAtt:
+              - IncidentRegistry
+              - Arn
+          - Sid: PreserveEvidence
+            Effect: Allow
+            Action: s3:PutObject
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-evidence-${AWS::AccountId}-us-east-1/active-incidents/*
+          - Sid: ScopedBucketContainment
+            Effect: Allow
+            Action:
+            - s3:GetBucketPolicy
+            - s3:PutBucketPolicy
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1
+          - Sid: ListExactDocumentVersions
+            Effect: Allow
+            Action: s3:ListBucketVersions
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1
+            Condition:
+              StringEquals:
+                s3:prefix: documents/aits-public-service-overview.pdf
+          - Sid: SingleObjectRecovery
+            Effect: Allow
+            Action:
+            - s3:GetObject
+            - s3:GetObjectVersion
+            - s3:GetObjectVersionTagging
+            - s3:PutObject
+            - s3:PutObjectTagging
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1/documents/aits-public-service-overview.pdf
+          - Sid: EnterpriseNotifications
+            Effect: Allow
+            Action: sns:Publish
+            Resource:
+            - Ref: OperationsTopicArn
+            - Ref: SecurityTopicArn
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  SimulationFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: SimulationLogs
+    Properties:
+      FunctionName:
+        Fn::Sub: ${ResourcePrefix}-incident-simulation
+      Runtime: python3.12
+      Handler: index.handler
+      MemorySize: 256
+      Timeout: 45
+      Role:
+        Fn::GetAtt:
+        - SimulationRole
+        - Arn
+      Code:
+        ZipFile: |
+          """Dedicated simulation role: delete one isolated object, never an original DocFlow object."""
+          import os, re
+          from datetime import datetime
+          import boto3
+          from botocore.exceptions import ClientError
+
+          s3 = boto3.client("s3")
+          table = boto3.resource("dynamodb").Table(os.environ["INCIDENT_TABLE"])
+          DRILL = os.environ["DRILL_BUCKET"]
+          KEY = os.environ["OBJECT_KEY"]
+          BASELINE = os.environ["BASELINE_VERSION"]
+          SHA = os.environ["BASELINE_SHA256"]
+          BASE_TIME = datetime.fromisoformat(os.environ["BASELINE_MODIFIED"].replace("Z", "+00:00"))
+          DRILL_ARN = os.environ["DRILL_ARN"]
+          ACCOUNT = os.environ["ACCOUNT_ID"]
+          PARTITION = os.environ["PARTITION"]
+          PRIMARY_VAULT = os.environ["PRIMARY_VAULT"]
+          RECOVERY_VAULT = os.environ["RECOVERY_VAULT"]
+
+          def check_point(arn, region, vault):
+              prefix = f"arn:{PARTITION}:backup:{region}:{ACCOUNT}:recovery-point:"
+              if not isinstance(arn, str) or not arn.startswith(prefix):
+                  raise ValueError("Invalid recovery point ARN for region")
+              backup = boto3.client("backup", region_name=region)
+              rec = backup.describe_recovery_point(BackupVaultName=vault, RecoveryPointArn=arn)
+              if rec.get("Status") != "COMPLETED" or rec.get("ResourceType") != "S3" or rec.get("ResourceArn") != DRILL_ARN:
+                  raise ValueError("Recovery point is not a completed backup of the approved drill bucket")
+              created = rec.get("CreationDate")
+              if not isinstance(created, datetime) or created.tzinfo is None or created < BASE_TIME:
+                  raise ValueError("Recovery point must have been created after the document baseline")
+              return True
+
+          def handler(event, context):
+              op = event.get("operation")
+              if op == "delete":
+                  if event.get("confirmation") != "DELETE_ISOLATED_RECOVERY_COPY":
+                      raise ValueError("Explicit simulation confirmation required")
+                  check_point(event.get("primaryRecoveryPointArn"), "us-east-1", PRIMARY_VAULT)
+                  check_point(event.get("recoveryRecoveryPointArn"), "us-west-2", RECOVERY_VAULT)
+                  current = s3.head_object(Bucket=DRILL, Key=KEY, ChecksumMode="ENABLED")
+                  if current.get("VersionId") != BASELINE or current.get("ChecksumSHA256") != SHA:
+                      raise ValueError("Current document does not match the pre-incident baseline")
+                  # No version ID is supplied, so versioned S3 creates a delete marker.
+                  result = s3.delete_object(Bucket=DRILL, Key=KEY)
+                  if result.get("DeleteMarker") is not True or not result.get("VersionId"):
+                      raise RuntimeError("Expected versioned delete marker was not returned")
+                  return {"simulated": True, "key": KEY, "deleteMarkerVersionId": result["VersionId"]}
+              if op == "verify":
+                  iid = event.get("incidentId")
+                  if not isinstance(iid, str) or not re.fullmatch(r"RES-[0-9A-F]{16}", iid):
+                      raise ValueError("Invalid incident ID")
+                  rec = table.get_item(Key={"IncidentId": iid}, ConsistentRead=True).get("Item", {})
+                  if rec.get("Status") != "CONTAINED" or rec.get("ResponseExecutionArn") != event.get("execution"):
+                      raise ValueError("Containment must be applied before verification")
+                  try:
+                      # Expected to fail. If unexpectedly allowed, this creates only
+                      # another marker in the isolated versioned bucket, never a version deletion.
+                      result = s3.delete_object(Bucket=DRILL, Key=KEY)
+                  except ClientError as exc:
+                      if exc.response["Error"]["Code"] in ("AccessDenied", "403"):
+                          return {"denied": True, "code": "AccessDenied", "incidentId": iid}
+                      raise
+                  return {"denied": False, "incidentId": iid, "unexpectedMarker": result.get("VersionId")}
+              raise ValueError("Unsupported simulation operation")
+      Environment:
+        Variables:
+          INCIDENT_TABLE:
+            Ref: IncidentRegistry
+          DRILL_BUCKET:
+            Fn::Sub: ${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1
+          OBJECT_KEY: documents/aits-public-service-overview.pdf
+          BASELINE_VERSION:
+            Ref: BaselineVersion
+          BASELINE_SHA256:
+            Ref: BaselineSha256
+          BASELINE_MODIFIED:
+            Ref: BaselineModified
+          ACCOUNT_ID:
+            Ref: AWS::AccountId
+          DRILL_ARN:
+            Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1
+          PARTITION:
+            Ref: AWS::Partition
+          PRIMARY_VAULT:
+            Fn::Sub: ${ResourcePrefix}-primary
+          RECOVERY_VAULT:
+            Fn::Sub: ${ResourcePrefix}-recovery
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  ResponseFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ResponseLogs
+    Properties:
+      FunctionName:
+        Fn::Sub: ${ResourcePrefix}-incident-response
+      Runtime: python3.12
+      Handler: index.handler
+      MemorySize: 256
+      Timeout: 45
+      Role:
+        Fn::GetAtt:
+        - ResponseRole
+        - Arn
+      Code:
+        ZipFile: |
+          """Isolated incident detection, approval, containment, and version recovery."""
+          import base64, hashlib, json, os, re
+          from datetime import datetime, timezone
+          import boto3
+          from botocore.exceptions import ClientError
+
+          s3 = boto3.client("s3")
+          sns = boto3.client("sns")
+          table = boto3.resource("dynamodb").Table(os.environ["INCIDENT_TABLE"])
+          DRILL = os.environ["DRILL_BUCKET"]
+          EVIDENCE = os.environ["EVIDENCE_BUCKET"]
+          KEY = os.environ["OBJECT_KEY"]
+          KNOWN = os.environ["BASELINE_VERSION"]
+          SHA = os.environ["BASELINE_SHA256"]
+          BASE_TIME = os.environ["BASELINE_MODIFIED"]
+          SIZE = int(os.environ["BASELINE_SIZE"])
+          TICKET = os.environ["TICKET_ID"]
+          PRIORITY = os.environ["REPORTED_PRIORITY"]
+          if PRIORITY not in ("Low", "Medium", "High", "Critical"):
+              raise ValueError("Unsupported reported priority")
+          ACCOUNT = os.environ["ACCOUNT_ID"]
+          REGION = os.environ["AWS_REGION"]
+          SIM = os.environ["SIMULATOR_ROLE_ARN"]
+          OBJECT_ARN = os.environ["OBJECT_ARN"]
+          TOPICS = {"Operations": os.environ["OPERATIONS_TOPIC"], "Security": os.environ["SECURITY_TOPIC"]}
+          ID_PATTERN = re.compile(r"RES-[0-9A-F]{16}\Z")
+          DENY_SID = "ResilienceContainSimulationRole"
+
+
+          def now():
+              return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+          def dt(value):
+              parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+              if parsed.tzinfo is None:
+                  raise ValueError("Expected UTC-aware timestamp")
+              return parsed
+
+
+          def seconds(later, earlier):
+              return max(0, int((dt(later) - dt(earlier)).total_seconds()))
+
+
+          def incident_id(bucket, key, marker):
+              return "RES-" + hashlib.sha256((bucket + "\0" + key + "\0" + marker).encode()).hexdigest()[:16].upper()
+
+
+          def evidence(iid, name, value, unique=True):
+              key = "active-incidents/" + iid + "/" + name + ".json"
+              args = dict(Bucket=EVIDENCE, Key=key, Body=json.dumps(value, default=str, sort_keys=True, indent=2).encode(),
+                          ContentType="application/json", ChecksumAlgorithm="SHA256")
+              if unique:
+                  args["IfNoneMatch"] = "*"
+              try:
+                  s3.put_object(**args)
+              except ClientError as exc:
+                  if unique and exc.response["Error"]["Code"] in ("PreconditionFailed", "412"):
+                      return key
+                  raise
+              return key
+
+
+          def get_record(iid):
+              if not isinstance(iid, str) or not ID_PATTERN.fullmatch(iid):
+                  raise ValueError("Invalid incident ID")
+              item = table.get_item(Key={"IncidentId": iid}, ConsistentRead=True).get("Item")
+              if not item:
+                  raise ValueError("Incident not found")
+              return item
+
+
+          def update(iid, values, expected=None, execution=None):
+              keys = {f"#k{i}": k for i, k in enumerate(values)}
+              vals = {f":v{i}": v for i, v in enumerate(values.values())}
+              condition = "attribute_exists(IncidentId)"
+              if expected is not None:
+                  keys["#s"] = "Status"
+                  vals[":expected"] = expected
+                  condition += " AND #s = :expected"
+              if execution is not None:
+                  keys["#e"] = "ResponseExecutionArn"
+                  vals[":execution"] = execution
+                  condition += " AND #e = :execution"
+              return table.update_item(Key={"IncidentId": iid},
+                  UpdateExpression="SET " + ", ".join(f"{k} = :v{i}" for i, k in enumerate(list(keys)[:len(values)])),
+                  ConditionExpression=condition, ExpressionAttributeNames=keys, ExpressionAttributeValues=vals)
+
+
+          def register(event):
+              detail = event.get("detail") or {}
+              obj = detail.get("object") or {}
+              bucket = (detail.get("bucket") or {}).get("name")
+              marker = obj.get("version-id")
+              if not (event.get("source") == "aws.s3" and event.get("detail-type") == "Object Deleted"
+                      and event.get("account") == ACCOUNT and event.get("region") == REGION
+                      and bucket == DRILL and obj.get("key") == KEY
+                      and detail.get("deletion-type") == "Delete Marker Created"
+                      and detail.get("reason") == "DeleteObject"
+                      and isinstance(marker, str) and 0 < len(marker) <= 1024):
+                  raise ValueError("Rejected event outside the recovery exercise scope")
+              occurred = event.get("time")
+              dt(occurred)
+              iid = incident_id(bucket, KEY, marker)
+              detected = now()
+              baseline = {"VersionId": KNOWN, "ChecksumSHA256": SHA, "Size": SIZE, "LastModified": BASE_TIME}
+              path = evidence(iid, "detection", {"event": event, "baseline": baseline, "ticketId": TICKET,
+                                                "incidentId": iid, "reportedPriority": PRIORITY, "recordedAt": detected})
+              item = {"IncidentId": iid, "Status": "DETECTED", "TicketId": TICKET, "Title": "Controlled document deletion",
+                      "ReportedPriority": PRIORITY, "Severity": "SIMULATION", "DocumentKey": KEY,
+                      "Bucket": DRILL, "DeleteMarkerVersionId": marker, "EventId": event.get("id", ""),
+                      "OccurredAt": occurred, "DetectedAt": detected, "BaselineVersion": KNOWN,
+                      "BaselineSha256": SHA, "BaselineSize": SIZE, "BaselineModified": BASE_TIME, "EvidenceKey": path}
+              try:
+                  table.put_item(Item=item, ConditionExpression="attribute_not_exists(IncidentId)")
+              except ClientError as exc:
+                  if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                      return {"incidentId": iid, "duplicate": True}
+                  raise
+              return {"incidentId": iid, "duplicate": False}
+
+
+          def notify(e):
+              iid = e["incidentId"]
+              item = get_record(iid)
+              if item["Status"] == "AWAITING_APPROVAL":
+                  evidence(iid, "notification", {"incidentId": iid, "status": item["Status"], "operationsMessageId": item.get("OperationsMessageId"), "securityMessageId": item.get("SecurityMessageId"), "notifiedAt": item.get("NotifiedAt")})
+                  return {"incidentId": iid, "status": item["Status"]}
+              if item["Status"] not in ("DETECTED", "NOTIFICATION_FAILED"):
+                  raise ValueError("Incident is not awaiting notifications")
+              priority = item["ReportedPriority"].upper()
+              msg = (
+                  "AITS Resilience Cloud - Controlled incident detected\n\n"
+                  f"Incident: {iid}\nCloudOps reference: {TICKET}\n"
+                  f"Affected document: {KEY}\nEvent time (UTC): {item['OccurredAt']}\n"
+                  f"Reported priority: {priority}\nClassification: Authorized synthetic exercise\n"
+                  "A versioned S3 document delete marker was detected. The original DocFlow document is untouched.\n"
+                  "Next action: Review preserved evidence, approve scoped containment and validate recovery.\n"
+                  "No automatic containment or restore has been performed."
+              )
+              try:
+                  for label, topic in TOPICS.items():
+                      field = label + "MessageId"
+                      if not item.get(field):
+                          result = sns.publish(TopicArn=topic, Subject=f"[AITS Resilience][{priority}] {iid} document deletion", Message=msg)
+                          update(iid, {field: result["MessageId"]})
+                  update(iid, {"Status": "AWAITING_APPROVAL", "NotifiedAt": now()})
+              except Exception as exc:
+                  update(iid, {"Status": "NOTIFICATION_FAILED", "NotificationError": type(exc).__name__})
+                  raise
+              rec = get_record(iid)
+              evidence(iid, "notification", {"incidentId": iid, "status": rec["Status"],
+                       "operationsMessageId": rec.get("OperationsMessageId"), "securityMessageId": rec.get("SecurityMessageId"),
+                       "notifiedAt": rec.get("NotifiedAt")})
+              return {"incidentId": iid, "status": "AWAITING_APPROVAL"}
+
+
+          def containment_statement():
+              return {"Sid": DENY_SID, "Effect": "Deny", "Principal": "*",
+                      "Action": ["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:PutObject"],
+                      "Resource": OBJECT_ARN, "Condition": {"ArnEquals": {"aws:PrincipalArn": SIM}}}
+
+
+          def contain(e):
+              iid, execution = e["incidentId"], e["execution"]
+              if e.get("approval") != "APPROVE_CONTAIN_AND_RESTORE":
+                  raise ValueError("Explicit operator approval is required")
+              rec = get_record(iid)
+              if rec.get("ResponseExecutionArn") == execution and rec["Status"] == "CONTAINED":
+                  return {"incidentId": iid, "status": "CONTAINED"}
+              if rec["Status"] == "AWAITING_APPROVAL":
+                  update(iid, {"Status": "CONTAINING", "ApprovalReceivedAt": now(),
+                               "ResponseExecutionArn": execution}, expected="AWAITING_APPROVAL")
+              elif rec.get("ResponseExecutionArn") != execution or rec["Status"] != "CONTAINING":
+                  raise ValueError("Incident not available for this response execution")
+              current = json.loads(s3.get_bucket_policy(Bucket=DRILL)["Policy"])
+              statements = current.get("Statement")
+              if not isinstance(statements, list) or not any(x.get("Sid") == "DenyInsecureTransport" for x in statements):
+                  raise RuntimeError("Unexpected drill bucket policy; refusing to modify")
+              deny = containment_statement()
+              matching = [x for x in statements if x.get("Sid") == DENY_SID]
+              if matching and matching != [deny]:
+                  raise RuntimeError("Existing containment statement differs; review required")
+              if not matching:
+                  # Keep every pre-existing statement. This intentionally changes only
+                  # the Resilience drill bucket's runtime policy after operator approval.
+                  statements.append(deny)
+                  s3.put_bucket_policy(Bucket=DRILL, Policy=json.dumps(current))
+              confirm = json.loads(s3.get_bucket_policy(Bucket=DRILL)["Policy"])
+              # AWS may normalize single-element arrays; our deny uses three actions.
+              matching = [x for x in confirm["Statement"] if x.get("Sid") == DENY_SID]
+              if not matching or matching[0].get("Condition") != deny["Condition"] or matching[0].get("Effect") != "Deny":
+                  raise RuntimeError("Containment policy not confirmed")
+              stamp = now()
+              evidence(iid, "containment", {"incidentId": iid, "execution": execution,
+                                            "approvedAt": get_record(iid)["ApprovalReceivedAt"],
+                                            "appliedAt": stamp, "statement": deny})
+              update(iid, {"Status": "CONTAINED", "ContainedAt": stamp}, expected="CONTAINING", execution=execution)
+              return {"incidentId": iid, "status": "CONTAINED"}
+
+
+          def recover(e):
+              iid, execution = e["incidentId"], e["execution"]
+              rec = get_record(iid)
+              if rec.get("ResponseExecutionArn") == execution and rec["Status"] == "RESTORED":
+                  evidence(iid, "restore", {"incidentId": iid, "restoredVersion": rec["RestoredVersion"], "baselineVersion": KNOWN,
+                                           "restoredAt": rec["RestoredAt"], "method": "Copy known-good S3 version to current version"})
+                  return {"incidentId": iid, "status": "RESTORED", "version": rec["RestoredVersion"]}
+              if e.get("denied") is not True or rec.get("ResponseExecutionArn") != execution or rec["Status"] not in ("CONTAINED", "RECOVERING"):
+                  raise ValueError("Verified containment and approval required")
+              if rec["Status"] == "CONTAINED":
+                  update(iid, {"Status": "RECOVERING", "ContainmentVerifiedAt": now()}, expected="CONTAINED", execution=execution)
+              # Verify the approved known-good version is intact before any restore.
+              original = s3.head_object(Bucket=DRILL, Key=KEY, VersionId=KNOWN, ChecksumMode="ENABLED")
+              if original.get("ChecksumSHA256") != SHA or original["ContentLength"] != SIZE:
+                  raise RuntimeError("Known-good version does not match approved baseline")
+              # A previous retry may have completed the copy; reuse only an exact match.
+              # List only the exercise key's versions; do not interpret an access denial
+              # from HeadObject as absence of data.
+              listing = s3.list_object_versions(Bucket=DRILL, Prefix=KEY, MaxKeys=20)
+              current = [v for v in listing.get("Versions", []) if v["Key"] == KEY and v["IsLatest"]]
+              markers = [v for v in listing.get("DeleteMarkers", []) if v["Key"] == KEY and v["IsLatest"]]
+              if len(current) == 1 and not markers:
+                  head = s3.head_object(Bucket=DRILL, Key=KEY, ChecksumMode="ENABLED")
+                  if head.get("ChecksumSHA256") != SHA or head["ContentLength"] != SIZE or head["VersionId"] != current[0]["VersionId"]:
+                      raise RuntimeError("Unexpected current object; refusing to overwrite")
+                  version = head["VersionId"]
+              elif not current and len(markers) == 1 and markers[0]["VersionId"] == rec["DeleteMarkerVersionId"]:
+                  result = s3.copy_object(Bucket=DRILL, Key=KEY,
+                      CopySource={"Bucket": DRILL, "Key": KEY, "VersionId": KNOWN},
+                      MetadataDirective="COPY", ChecksumAlgorithm="SHA256")
+                  version = result["VersionId"]
+              else:
+                  raise RuntimeError("Expected incident delete marker is not current; review required")
+              stamp = now()
+              update(iid, {"Status": "RESTORED", "RestoredVersion": version, "RestoredAt": stamp},
+                     expected="RECOVERING", execution=execution)
+              evidence(iid, "restore", {"incidentId": iid, "restoredVersion": version, "baselineVersion": KNOWN,
+                                       "restoredAt": stamp, "method": "Copy known-good S3 version to current version"})
+              return {"incidentId": iid, "status": "RESTORED", "version": version}
+
+
+          def validate(e):
+              iid, execution = e["incidentId"], e["execution"]
+              rec = get_record(iid)
+              if rec.get("ResponseExecutionArn") == execution and rec["Status"] == "LOCAL_RECOVERED":
+                  return {"incidentId": iid, "status": "LOCAL_RECOVERED", "integrityVerified": True, "observedLocalRecoverySeconds": int(rec["ObservedLocalRecoverySeconds"])}
+              if rec["Status"] != "RESTORED" or rec.get("ResponseExecutionArn") != execution:
+                  raise ValueError("No approved local restoration to validate")
+              result = s3.get_object(Bucket=DRILL, Key=KEY, ChecksumMode="ENABLED")
+              body = result["Body"].read(SIZE + 1)
+              observed = base64.b64encode(hashlib.sha256(body).digest()).decode()
+              valid = (observed == SHA and len(body) == SIZE and result.get("VersionId") == rec["RestoredVersion"])
+              stamp = now()
+              summary = {"incidentId": iid, "ticketId": TICKET, "status": "LOCAL_RECOVERED" if valid else "VALIDATION_FAILED",
+                         "occurredAt": rec["OccurredAt"], "validatedAt": stamp, "restoredVersion": rec["RestoredVersion"],
+                         "expectedSha256": SHA, "observedSha256": observed, "expectedSize": SIZE, "observedSize": len(body),
+                         "integrityVerified": valid, "observedLocalRecoverySeconds": seconds(stamp, rec["OccurredAt"]),
+                         "recoveredPointAgeSeconds": seconds(rec["OccurredAt"], BASE_TIME),
+                         "recoveryPointInterpretation": "Age of recovered version at the simulated incident; not a proof of production RPO."}
+              path = evidence(iid, "local-validation", summary)
+              update(iid, {"Status": summary["status"], "ValidatedAt": stamp,
+                           "ObservedLocalRecoverySeconds": summary["observedLocalRecoverySeconds"],
+                           "RecoveredPointAgeSeconds": summary["recoveredPointAgeSeconds"],
+                           "IntegrityVerified": valid, "ValidationEvidence": path}, expected="RESTORED", execution=execution)
+              if not valid:
+                  raise RuntimeError("Recovered document integrity verification failed")
+              return summary
+
+
+          def failed(e):
+              iid, execution = e.get("incidentId"), e.get("execution")
+              try:
+                  rec = get_record(iid)
+              except ValueError:
+                  return {"recorded": False}
+              if rec.get("ResponseExecutionArn") != execution:
+                  return {"recorded": False}
+              if rec["Status"] in ("LOCAL_RECOVERED", "VALIDATION_FAILED"):
+                  return {"recorded": False}
+              stamp = now()
+              reason = str((e.get("failure") or {}).get("Error", "ResponseFailed"))[:200]
+              update(iid, {"Status": "RESPONSE_FAILED", "FailedAt": stamp, "FailureType": reason}, execution=execution)
+              evidence(iid, "response-failure", {"incidentId": iid, "failedAt": stamp, "error": reason, "execution": execution})
+              return {"recorded": True}
+
+
+          def handler(event, context):
+              op = event.get("operation")
+              if op == "register":
+                  return register(event["event"])
+              fn = {"notify": notify, "contain": contain, "recover": recover, "validate": validate, "failed": failed}.get(op)
+              if fn is None:
+                  raise ValueError("Unsupported operation")
+              return fn(event)
+      Environment:
+        Variables:
+          INCIDENT_TABLE:
+            Ref: IncidentRegistry
+          DRILL_BUCKET:
+            Fn::Sub: ${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1
+          OBJECT_KEY: documents/aits-public-service-overview.pdf
+          BASELINE_VERSION:
+            Ref: BaselineVersion
+          BASELINE_SHA256:
+            Ref: BaselineSha256
+          BASELINE_MODIFIED:
+            Ref: BaselineModified
+          ACCOUNT_ID:
+            Ref: AWS::AccountId
+          EVIDENCE_BUCKET:
+            Fn::Sub: ${ResourcePrefix}-evidence-${AWS::AccountId}-us-east-1
+          BASELINE_SIZE:
+            Ref: BaselineSize
+          TICKET_ID:
+            Ref: TicketId
+          REPORTED_PRIORITY:
+            Ref: ReportedPriority
+          SIMULATOR_ROLE_ARN:
+            Fn::GetAtt:
+            - SimulationRole
+            - Arn
+          OBJECT_ARN:
+            Fn::Sub: arn:${AWS::Partition}:s3:::${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1/documents/aits-public-service-overview.pdf
+          OPERATIONS_TOPIC:
+            Ref: OperationsTopicArn
+          SECURITY_TOPIC:
+            Ref: SecurityTopicArn
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  WorkflowRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: states.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: ScopedWorkflow
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: InvokeOnlyResponseFunctions
+            Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource:
+            - Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            - Fn::GetAtt:
+              - SimulationFunction
+              - Arn
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  DetectionWorkflow:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName:
+        Fn::Sub: ${ResourcePrefix}-detect
+      RoleArn:
+        Fn::GetAtt:
+        - WorkflowRole
+        - Arn
+      StateMachineType: STANDARD
+      Definition:
+        Comment: Detect and notify; no automatic containment.
+        StartAt: RegisterIncident
+        TimeoutSeconds: 300
+        States:
+          RegisterIncident:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            Parameters:
+              operation: register
+              event.$: $
+            TimeoutSeconds: 55
+            Next: DuplicateCheck
+            Retry:
+            - ErrorEquals:
+              - Lambda.ServiceException
+              - Lambda.AWSLambdaException
+              - Lambda.SdkClientException
+              - Lambda.TooManyRequestsException
+              IntervalSeconds: 2
+              MaxAttempts: 3
+              BackoffRate: 2
+          DuplicateCheck:
+            Type: Choice
+            Choices:
+            - Variable: $.duplicate
+              BooleanEquals: true
+              Next: DuplicateIgnored
+            Default: NotifyTeams
+          DuplicateIgnored:
+            Type: Succeed
+          NotifyTeams:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            Parameters:
+              operation: notify
+              incidentId.$: $.incidentId
+            TimeoutSeconds: 55
+            End: true
+            Retry:
+            - ErrorEquals:
+              - Lambda.ServiceException
+              - Lambda.AWSLambdaException
+              - Lambda.SdkClientException
+              - Lambda.TooManyRequestsException
+              IntervalSeconds: 2
+              MaxAttempts: 3
+              BackoffRate: 2
+            - ErrorEquals:
+              - States.TaskFailed
+              IntervalSeconds: 5
+              MaxAttempts: 2
+              BackoffRate: 2
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  ResponseWorkflow:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName:
+        Fn::Sub: ${ResourcePrefix}-respond
+      RoleArn:
+        Fn::GetAtt:
+        - WorkflowRole
+        - Arn
+      StateMachineType: STANDARD
+      Definition:
+        Comment: Operator-approved containment, real deny test, local version recovery and checksum validation.
+        StartAt: ApplyContainment
+        TimeoutSeconds: 600
+        States:
+          ApplyContainment:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            Parameters:
+              incidentId.$: $.incidentId
+              execution.$: $$.Execution.Id
+              operation: contain
+              approval.$: $.approval
+            TimeoutSeconds: 55
+            Next: VerifyContainment
+            ResultPath: $.containment
+            Retry:
+            - ErrorEquals:
+              - Lambda.ServiceException
+              - Lambda.AWSLambdaException
+              - Lambda.SdkClientException
+              - Lambda.TooManyRequestsException
+              IntervalSeconds: 2
+              MaxAttempts: 3
+              BackoffRate: 2
+            Catch:
+            - ErrorEquals:
+              - States.ALL
+              ResultPath: $.failure
+              Next: RecordFailure
+          VerifyContainment:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - SimulationFunction
+              - Arn
+            Parameters:
+              incidentId.$: $.incidentId
+              execution.$: $$.Execution.Id
+              operation: verify
+            TimeoutSeconds: 55
+            Next: ContainmentDecision
+            ResultPath: $.verification
+            Retry:
+            - ErrorEquals:
+              - Lambda.ServiceException
+              - Lambda.AWSLambdaException
+              - Lambda.SdkClientException
+              - Lambda.TooManyRequestsException
+              IntervalSeconds: 2
+              MaxAttempts: 3
+              BackoffRate: 2
+            Catch:
+            - ErrorEquals:
+              - States.ALL
+              ResultPath: $.failure
+              Next: RecordFailure
+          ContainmentDecision:
+            Type: Choice
+            Choices:
+            - Variable: $.verification.denied
+              BooleanEquals: true
+              Next: RecoverVersion
+            Default: ContainmentNotVerified
+          ContainmentNotVerified:
+            Type: Pass
+            Result:
+              Error: ContainmentVerificationFailed
+            ResultPath: $.failure
+            Next: RecordFailure
+          RecoverVersion:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            Parameters:
+              incidentId.$: $.incidentId
+              execution.$: $$.Execution.Id
+              operation: recover
+              denied.$: $.verification.denied
+            TimeoutSeconds: 55
+            Next: ValidateRecoveredDocument
+            ResultPath: $.recovery
+            Retry:
+            - ErrorEquals:
+              - Lambda.ServiceException
+              - Lambda.AWSLambdaException
+              - Lambda.SdkClientException
+              - Lambda.TooManyRequestsException
+              IntervalSeconds: 2
+              MaxAttempts: 3
+              BackoffRate: 2
+            Catch:
+            - ErrorEquals:
+              - States.ALL
+              ResultPath: $.failure
+              Next: RecordFailure
+          ValidateRecoveredDocument:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            Parameters:
+              incidentId.$: $.incidentId
+              execution.$: $$.Execution.Id
+              operation: validate
+            TimeoutSeconds: 55
+            End: true
+            Retry:
+            - ErrorEquals:
+              - Lambda.ServiceException
+              - Lambda.AWSLambdaException
+              - Lambda.SdkClientException
+              - Lambda.TooManyRequestsException
+              IntervalSeconds: 2
+              MaxAttempts: 3
+              BackoffRate: 2
+            Catch:
+            - ErrorEquals:
+              - States.ALL
+              ResultPath: $.failure
+              Next: RecordFailure
+          RecordFailure:
+            Type: Task
+            Resource:
+              Fn::GetAtt:
+              - ResponseFunction
+              - Arn
+            Parameters:
+              incidentId.$: $.incidentId
+              execution.$: $$.Execution.Id
+              operation: failed
+              failure.$: $.failure
+            TimeoutSeconds: 55
+            Next: ResponseFailed
+          ResponseFailed:
+            Type: Fail
+            Error: AITSResponseFailed
+            Cause: Review incident registry, S3 evidence and execution history.
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  EventDeliveryRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: events.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: ScopedDetectionDelivery
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: StartDetectionOnly
+            Effect: Allow
+            Action: states:StartExecution
+            Resource:
+              Ref: DetectionWorkflow
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  EventDeliveryQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 604800
+      SqsManagedSseEnabled: true
+      Tags:
+      - Key: Organization
+        Value: AITS
+      - Key: Project
+        Value: Resilience
+      - Key: Solution
+        Value: ResilienceCloud
+      - Key: Environment
+        Value: Exercise
+  EventDeliveryQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+      - Ref: EventDeliveryQueue
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: AllowExactRuleDelivery
+          Effect: Allow
+          Principal:
+            Service: events.amazonaws.com
+          Action: sqs:SendMessage
+          Resource:
+            Fn::GetAtt:
+            - EventDeliveryQueue
+            - Arn
+          Condition:
+            ArnEquals:
+              aws:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/${ResourcePrefix}-document-deleted
+  DocumentDeletionRule:
+    Type: AWS::Events::Rule
+    DependsOn: EventDeliveryQueuePolicy
+    Properties:
+      Name:
+        Fn::Sub: ${ResourcePrefix}-document-deleted
+      State: ENABLED
+      Description: Route only the controlled isolated document delete-marker event; never watch DocFlow or CloudOps buckets.
+      EventPattern:
+        source:
+        - aws.s3
+        detail-type:
+        - Object Deleted
+        account:
+        - Ref: AWS::AccountId
+        region:
+        - us-east-1
+        detail:
+          bucket:
+            name:
+            - Fn::Sub: ${ResourcePrefix}-drill-${AWS::AccountId}-us-east-1
+          object:
+            key:
+            - documents/aits-public-service-overview.pdf
+          reason:
+          - DeleteObject
+          deletion-type:
+          - Delete Marker Created
+      Targets:
+      - Id: DetectionWorkflow
+        Arn:
+          Ref: DetectionWorkflow
+        RoleArn:
+          Fn::GetAtt:
+          - EventDeliveryRole
+          - Arn
+        RetryPolicy:
+          MaximumEventAgeInSeconds: 3600
+          MaximumRetryAttempts: 10
+        DeadLetterConfig:
+          Arn:
+            Fn::GetAtt:
+            - EventDeliveryQueue
+            - Arn
+Outputs:
+  IncidentTableName:
+    Value:
+      Ref: IncidentRegistry
+  SimulationFunctionName:
+    Value:
+      Ref: SimulationFunction
+  DetectionWorkflowArn:
+    Value:
+      Ref: DetectionWorkflow
+  ResponseWorkflowArn:
+    Value:
+      Ref: ResponseWorkflow
+  EventRuleName:
+    Value:
+      Ref: DocumentDeletionRule
+  DeliveryFailureQueueUrl:
+    Value:
+      Ref: EventDeliveryQueue
+  SimulatorRoleArn:
+    Value:
+      Fn::GetAtt:
+      - SimulationRole
+      - Arn
