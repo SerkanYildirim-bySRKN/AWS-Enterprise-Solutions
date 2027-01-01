@@ -169,11 +169,23 @@ function showPath(id){
  const [a,b,name,route,details,proof,walk]=paths[id]
  panel('Connection  /  '+name,'<h2>'+route+'</h2><p>'+details+'</p><div class="evidence">'+proof+'</div><div class="actions">'+btn(a,short[a]+' ↗')+btn(b,short[b]+' ↗')+(walk?'<button class="gold" data-tour="'+walk+'">Explore workflow →</button>':'')+'</div>')
 }
-const caseRepos=["https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/tree/main/solutions/CloudOps-Enterprise", "https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/tree/main/solutions/DocFlow-Enterprise", "https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/tree/main/solutions/Sentinel-Cloud-Security", "https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/tree/main/solutions/Resilience-Cloud", "https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions/tree/main/solutions/CloudSight-Analytics"]
+const portfolioRoot='https://github.com/SerkanYildirim-bySRKN/AWS-Enterprise-Solutions'
+const casePages={
+ '1':{readme:portfolioRoot+'/blob/main/solutions/CloudOps-Enterprise/README.md'},
+ '2':{summary:'docflow-enterprise'},
+ '3':{summary:'sentinel-cloud-security'},
+ '4':{summary:'resilience-cloud'},
+ '5':{summary:'cloudsight-analytics'}
+}
+function projectLinks(n){
+ const page=casePages[n]
+ if(page.readme)return repoAnchor(page.readme,'GitHub case study')+repoAnchor(page.readme+'#design-decisions','Design decisions')
+ return repoAnchor(portfolioRoot+'#'+page.summary,'Portfolio overview')
+}
 function repoAnchor(href,label){return '<a class="repoLink" href="'+href+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>'}
 function brief(k){
  const n=pageKey(k),[title,body,proof]=details[n]
- panel(names[n],'<h2>'+title+'</h2><p>'+body+'</p><div class="evidence">'+proof+'</div><div class="actions">'+(n==='4'?btn(k==='story'?'4':'story',k==='story'?'Architecture':'Incident story','gold'):'')+(n==='5'?btn(k==='dashboard'?'5':'dashboard',k==='dashboard'?'Architecture':'Archived dashboard','gold')+btn('ledger','Ticket history'):'')+repoAnchor(caseRepos[Number(n)-1],'GitHub case study')+repoAnchor(caseRepos[Number(n)-1]+'/decisions','Design decisions')+'</div><h3>Connected projects</h3>'+Object.entries(paths).filter(([key,p])=>p.slice(0,2).includes(n)).map(([key,p])=>choice('edge',key,p[2],p[3])).join(''))
+ panel(names[n],'<h2>'+title+'</h2><p>'+body+'</p><div class="evidence">'+proof+'</div><div class="actions">'+(n==='4'?btn(k==='story'?'4':'story',k==='story'?'Architecture':'Incident story','gold'):'')+(n==='5'?btn(k==='dashboard'?'5':'dashboard',k==='dashboard'?'Architecture':'Archived dashboard','gold')+btn('ledger','Ticket history'):'')+projectLinks(n)+'</div><h3>Connected projects</h3>'+Object.entries(paths).filter(([key,p])=>p.slice(0,2).includes(n)).map(([key,p])=>choice('edge',key,p[2],p[3])).join(''))
 }
 
 function ledger(){

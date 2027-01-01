@@ -20,7 +20,7 @@ An approved user reached CloudFront over HTTPS. A VPC origin connected CloudFron
   <a href="architecture/ticket-path.png"><img src="architecture/ticket-path.png" alt="CloudFront routes ticket requests through an internal load balancer to either of two private EC2 instances sharing DynamoDB and S3" width="100%"></a>
 </p>
 
-**[Architecture explorer](architecture/index.html)** · [Network](architecture/network.png) · [Data](architecture/data.png) · [Operations diagram](architecture/operations.png)
+**[Architecture explorer](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/solutions/CloudOps-Enterprise/architecture/)** · [Network](architecture/network.png) · [Data](architecture/data.png) · [Operations diagram](architecture/operations.png)
 
 The explorer traces requests, network routes, data access and monitoring across four views. Open `architecture/index.html` in a browser to explore the design offline.
 

@@ -12,7 +12,7 @@ I designed, implemented and validated five interconnected AWS solutions for **Aw
 
 The solutions address highly available infrastructure, secure document processing, information governance, incident response, disaster recovery and operational intelligence. Together, they demonstrate how architectural decisions evolve as an organization's requirements become more complex.
 
-[Enterprise architecture](#integrated-enterprise-architecture) · [Enterprise solutions](./solutions/CloudOps-Enterprise/README.md) · [Solution integration](#from-independent-solutions-to-an-integrated-enterprise) · [Engineering capabilities](#engineering-capabilities) · [Solution validation](#solution-validation)
+[Enterprise architecture](#integrated-enterprise-architecture) · [Enterprise solutions](#enterprise-solutions) · [Solution integration](#from-independent-solutions-to-an-integrated-enterprise) · [Engineering capabilities](#engineering-capabilities) · [Solution validation](#solution-validation)
 
 ## Integrated enterprise architecture
 
@@ -38,8 +38,7 @@ The enterprise architecture connects five solutions across infrastructure, appli
   </a>
 </p>
 
-
-
+## Enterprise solutions
 
 ### CloudOps Enterprise
 
@@ -47,12 +46,12 @@ Secure multi-tier application infrastructure with private EC2 instances, load ba
 
 **Core services:** Amazon EC2 · Amazon VPC · Elastic Load Balancing · EC2 Auto Scaling · Amazon CloudFront · Amazon DynamoDB · Amazon S3
 
-[Explore CloudOps Enterprise](solutions/CloudOps-Enterprise/)
+[Explore CloudOps Enterprise](solutions/CloudOps-Enterprise/README.md)
 
 ---
 
 <p align="center">
-  <a href="solutions/DocFlow-Enterprise/">
+  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-2">
     <img src="assets/banners/docflow-enterprise.png" alt="DocFlow Enterprise — secure serverless document processing" width="100%">
   </a>
 </p>
@@ -63,12 +62,12 @@ An employee-facing document platform combining identity management, malware scre
 
 **Core services:** AWS Lambda · Amazon Cognito · Amazon API Gateway · AWS Step Functions · Amazon Textract · Amazon SQS · Amazon GuardDuty
 
-[Explore DocFlow Enterprise](solutions/DocFlow-Enterprise/)
+[Explore DocFlow Enterprise](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-2)
 
 ---
 
 <p align="center">
-  <a href="solutions/Sentinel-Cloud-Security/">
+  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-3">
     <img src="assets/banners/sentinel-cloud-security.png" alt="Sentinel Cloud Security — security and information governance" width="100%">
   </a>
 </p>
@@ -79,12 +78,12 @@ Cloud auditing, sensitive-data discovery and access governance designed to ident
 
 **Core services:** Amazon Macie · AWS CloudTrail · Amazon EventBridge · AWS IAM · Amazon S3 · Amazon CloudWatch
 
-[Explore Sentinel Cloud Security](solutions/Sentinel-Cloud-Security/)
+[Explore Sentinel Cloud Security](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-3)
 
 ---
 
 <p align="center">
-  <a href="solutions/Resilience-Cloud/">
+  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-4">
     <img src="assets/banners/resilience-cloud.png" alt="Resilience Cloud — incident response and disaster recovery" width="100%">
   </a>
 </p>
@@ -95,12 +94,12 @@ Coordinated security incident response, document recovery, cross-Region backup v
 
 **Core services:** AWS Backup · Amazon GuardDuty · Amazon EventBridge · AWS Step Functions · AWS Lambda · Amazon EC2 · Amazon CloudWatch
 
-[Explore Resilience Cloud](solutions/Resilience-Cloud/)
+[Explore Resilience Cloud](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-4)
 
 ---
 
 <p align="center">
-  <a href="solutions/CloudSight-Analytics/">
+  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-5">
     <img src="assets/banners/cloudsight-analytics.png" alt="CloudSight Analytics — enterprise analytics and operational intelligence" width="100%">
   </a>
 </p>
@@ -109,7 +108,7 @@ Coordinated security incident response, document recovery, cross-Region backup v
 
 Consolidated operational information from multiple enterprise systems to identify business-process relationships, track service requests and investigate outstanding issues.
 
-[Explore CloudSight Analytics](solutions/CloudSight-Analytics/)
+[Explore CloudSight Analytics](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/#view-5)
 
 ## From independent solutions to an integrated enterprise
 
