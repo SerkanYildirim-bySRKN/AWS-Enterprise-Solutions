@@ -38,6 +38,9 @@ The enterprise architecture connects five solutions across infrastructure, appli
   </a>
 </p>
 
+
+
+
 ### CloudOps Enterprise
 
 Secure multi-tier application infrastructure with private EC2 instances, load balancing, persistent data storage and automatic compute recovery. The service desk supports ticket creation, status updates and file attachments through a controlled entry point.
