@@ -136,4 +136,4 @@ Enterprise cloud architecture brings together business requirements, infrastruct
 
 These five interconnected solutions explore how those disciplines complement one another within an evolving AWS environment.
 
-**Designed, implemented and documented by SRKN.**
+**Designed, implemented and documented [by SRKN](https://github.com/SerkanYildirim-bySRKN).**
