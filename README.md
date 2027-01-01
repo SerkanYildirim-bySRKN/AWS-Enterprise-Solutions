@@ -16,19 +16,25 @@ The solutions address highly available infrastructure, secure document processin
 
 ## Integrated enterprise architecture
 
-The enterprise architecture connects five solutions across infrastructure, applications, security, recovery and analytics. Explore their relationships through the architecture map and enterprise overview.
-
-<!-- Insert the approved animated architecture preview here when the existing integration assets are transferred. -->
-
-**[Explore the interactive enterprise architecture](architecture/enterprise/index.html)** · **[Watch the enterprise solutions overview](assets/media/AITS-Enterprise-Solutions.mp4)**
-
-## Enterprise solutions
+The enterprise architecture connects five solutions across infrastructure, applications, security, recovery and analytics.
 
 <p align="center">
-  <a href="solutions/CloudOps-Enterprise/">
-    <img src="assets/banners/cloudops-enterprise.png" alt="CloudOps Enterprise — highly available IT service management" width="100%">
+  <a href="https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/">
+    <img src="architecture/enterprise/assets/enterprise-architecture.png" alt="AWS Enterprise Solutions — Interactive Enterprise Architecture" width="100%">
   </a>
 </p>
+
+**[Explore the Interactive Enterprise Architecture](https://serkanyildirim-bysrkn.github.io/AWS-Enterprise-Solutions/architecture/enterprise/)** · [Offline Architecture Explorer](architecture/enterprise/index.html)
+
+### Enterprise presentation
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=NU-DFlgCKFo">
+    <img src="assets/media/enterprise-video-preview.png" alt="Watch the AWS Enterprise Solutions presentation" width="70%">
+  </a>
+</p>
+
+**[Watch the Enterprise Solutions Presentation on YouTube](https://www.youtube.com/watch?v=NU-DFlgCKFo)**
 
 ### CloudOps Enterprise
 
