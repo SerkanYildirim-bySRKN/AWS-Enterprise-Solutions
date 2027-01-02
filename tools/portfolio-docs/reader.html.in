@@ -129,7 +129,7 @@ body.wide main,body.wide.explore main{padding-left:max(46px,4vw)}
 }
 </style></head>
 <body><header>
-<a href="#overview" class="logo" aria-label="bySRKN · DocFlow overview"></a><a href="#overview" class="brand">AWS Enterprise Solutions</a>
+<a href="https://aws.bysrkn.com/" class="logo" aria-label="bySRKN home"></a><a href="#overview" class="brand">AWS Enterprise Solutions</a>
 <button id="lookup" aria-label="Search documentation">@@search@@<span>Search DocFlow</span><kbd>/</kbd></button>
 <a class="remote" href="https://aws.bysrkn.com/architecture/enterprise/" target="_blank" rel="noopener">Enterprise map ↗</a>
 <a class="remote" href="@@REPO@@" target="_blank" rel="noopener">GitHub ↗</a>
