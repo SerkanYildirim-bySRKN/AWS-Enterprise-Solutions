@@ -1,0 +1,465 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "AITS CloudSight live ticket reporting and aggregate history",
+  "Parameters": {
+    "TicketsName": {
+      "Type": "String"
+    },
+    "IncidentsName": {
+      "Type": "String"
+    },
+    "StreamArn": {
+      "Type": "String"
+    },
+    "TicketKeyId": {
+      "Type": "String",
+      "AllowedPattern": "(?:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|mrk-[a-f0-9]{32})",
+      "Description": "Customer managed key ID verified against the CloudOps ticket table"
+    }
+  },
+  "Resources": {
+    "LiveBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "AITS-CloudSight-Live"
+          }
+        ]
+      }
+    },
+    "SecureTransport": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "LiveBucket"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "LiveBucket",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${LiveBucket.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "WriterLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/aits-cloudsight-live-refresh",
+        "RetentionInDays": 7
+      }
+    },
+    "WriterRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRole",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "CloudSightLive",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:DescribeStream",
+                    "dynamodb:GetRecords",
+                    "dynamodb:GetShardIterator",
+                    "dynamodb:ListStreams"
+                  ],
+                  "Resource": {
+                    "Ref": "StreamArn"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "LiveBucket",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "${LiveBucket.Arn}/state/current.json"
+                    },
+                    {
+                      "Fn::Sub": "${LiveBucket.Arn}/history/*.jsonl"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:Scan",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TicketsName}"
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:Attributes": [
+                        "TicketID",
+                        "TicketStatus"
+                      ]
+                    },
+                    "StringEquals": {
+                      "dynamodb:Select": "SPECIFIC_ATTRIBUTES"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:Scan",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${IncidentsName}"
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:Attributes": [
+                        "IncidentId",
+                        "TicketId"
+                      ]
+                    },
+                    "StringEquals": {
+                      "dynamodb:Select": "SPECIFIC_ATTRIBUTES"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "kms:Decrypt",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/${TicketKeyId}"
+                  },
+                  "Sid": "ReadCloudOpsTicketKeyThroughDynamoDB",
+                  "Condition": {
+                    "StringEquals": {
+                      "kms:ViaService": {
+                        "Fn::Sub": "dynamodb.${AWS::Region}.amazonaws.com"
+                      },
+                      "kms:CallerAccount": {
+                        "Ref": "AWS::AccountId"
+                      },
+                      "kms:EncryptionContext:aws:dynamodb:tableName": {
+                        "Ref": "TicketsName"
+                      },
+                      "kms:EncryptionContext:aws:dynamodb:subscriberId": {
+                        "Ref": "AWS::AccountId"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "WriterLogs",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Writer": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "aits-cloudsight-live-refresh",
+        "Runtime": "python3.13",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "WriterRole",
+            "Arn"
+          ]
+        },
+        "MemorySize": 256,
+        "Timeout": 45,
+        "Environment": {
+          "Variables": {
+            "BUCKET": {
+              "Ref": "LiveBucket"
+            },
+            "TICKETS": {
+              "Ref": "TicketsName"
+            },
+            "INCIDENTS": {
+              "Ref": "IncidentsName"
+            },
+            "STREAM": {
+              "Ref": "StreamArn"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"Live ticket snapshots. A stream record signals a refresh, never a count increment.\"\"\"\nimport datetime\nimport json\nimport os\nimport time\n\nLATEST='state/current.json'\nSTATUS=('open','in_progress','resolved')\nFIELDS=('revision','observed_utc','open_count','in_progress_count','resolved_count',\n        'ticket_total','linked_state','refresh_source')\n\n\ndef guard(test, code):\n    if not test:\n        raise ValueError(code)\n\n\ndef encode(row):\n    return (json.dumps(row,sort_keys=True,separators=(',',':'))+'\\n').encode()\n\n\ndef error(exc):\n    return getattr(exc,'response',{}).get('Error',{}).get('Code','')\n\n\ndef read_table(db, name, key, attribute):\n    result={}\n    params=dict(TableName=name,ConsistentRead=True,Limit=25,Select='SPECIFIC_ATTRIBUTES',\n                ProjectionExpression='#k,#v',ExpressionAttributeNames={'#k':key,'#v':attribute})\n    for _ in range(8):\n        reply=db.scan(**params)\n        for row in reply['Items']:\n            k=row.get(key,{}).get('S')\n            v=row.get(attribute,{}).get('S')\n            guard(k and v and k not in result,'SOURCE_SCHEMA')\n            result[k]=v\n            guard(len(result)<=100,'SOURCE_LIMIT')\n        if not reply.get('LastEvaluatedKey'):\n            return result\n        params['ExclusiveStartKey']=reply['LastEvaluatedKey']\n    raise ValueError('PAGE_LIMIT')\n\n\ndef sample(db,env):\n    tickets=read_table(db,env['TICKETS'],'TicketID','TicketStatus')\n    recoveries=read_table(db,env['INCIDENTS'],'IncidentId','TicketId')\n    guard(len(recoveries)==1,'RECOVERY_SCOPE')\n    return tickets,next(iter(recoveries.values()))\n\n\ndef calculate(db,env):\n    before=sample(db,env)\n    after=sample(db,env)\n    guard(before==after,'SOURCE_MOVED')\n    tickets,link=after\n    states={key:value.strip().lower().replace(' ','_') for key,value in tickets.items()}\n    guard(set(states.values()).issubset(STATUS),'TICKET_STATE')\n    counts={s+'_count':sum(v==s for v in states.values()) for s in STATUS}\n    return dict(ticket_total=len(states),linked_state=states.get(link,'unmatched'),**counts)\n\n\ndef read_current(s3,bucket):\n    try:\n        res=s3.get_object(Bucket=bucket,Key=LATEST)\n    except Exception as exc:\n        if error(exc) in ('NoSuchKey','404'):\n            return None,None\n        raise\n    raw=res['Body'].read(4097)\n    guard(len(raw)<=4096,'STATE_SIZE')\n    row=json.loads(raw)\n    guard(set(row)==set(FIELDS) and type(row['revision'])==int and 0<row['revision']<10**10,'STATE_SCHEMA')\n    return row,res['ETag']\n\n\ndef persist(s3,bucket,row):\n    # One object per revision. A replay or interrupted call repairs the same revision.\n    body=encode(row)\n    key='history/%010d.jsonl'%row['revision']\n    try:\n        s3.put_object(Bucket=bucket,Key=key,Body=body,IfNoneMatch='*',\n                      ContentType='application/x-ndjson',ServerSideEncryption='AES256')\n    except Exception as exc:\n        if error(exc) not in ('PreconditionFailed','412'):\n            raise\n        old=s3.get_object(Bucket=bucket,Key=key)['Body'].read(len(body)+1)\n        guard(old==body,'HISTORY_CONFLICT')\n\n\ndef refresh(s3,db,env,event):\n    if event=={'action':'seed'}:\n        source='seed'\n    else:\n        records=event.get('Records') if isinstance(event,dict) else None\n        guard(isinstance(records,list) and records and\n              all(x.get('eventSource')=='aws:dynamodb' and x.get('eventSourceARN')==env['STREAM']\n                  and x.get('eventName') in ('INSERT','MODIFY','REMOVE') for x in records),'EVENT_SOURCE')\n        source='stream'\n    bucket=env['BUCKET']\n    for attempt in range(5):\n        current,etag=read_current(s3,bucket)\n        try:\n            summary=calculate(db,env)\n        except ValueError as exc:\n            if str(exc)!='SOURCE_MOVED':\n                raise\n            time.sleep(.2*(attempt+1))\n            continue\n        if current:\n            persist(s3,bucket,current)\n            if all(current[k]==v for k,v in summary.items()):\n                return dict(changed=False,**current)\n        row=dict(revision=current['revision']+1 if current else 1,refresh_source=source,\n                 observed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z'),\n                 **summary)\n        condition={'IfMatch':etag} if current else {'IfNoneMatch':'*'}\n        try:\n            s3.put_object(Bucket=bucket,Key=LATEST,Body=encode(row),ServerSideEncryption='AES256',\n                          ContentType='application/json',**condition)\n        except Exception as exc:\n            if error(exc) not in ('PreconditionFailed','ConditionalRequestConflict','409','412'):\n                raise\n            time.sleep(.1*(attempt+1))\n            continue\n        persist(s3,bucket,row)\n        return dict(changed=True,**row)\n    raise ValueError('RETRY_REFRESH')\n\n\ndef handler(event,context):\n    import boto3\n    try:\n        response=refresh(boto3.client('s3'),boto3.client('dynamodb'),os.environ,event)\n        print(json.dumps(dict(event='refresh',changed=response['changed'],revision=response['revision'])))\n        return response\n    except Exception as exc:\n        safe=str(exc) if isinstance(exc,ValueError) and str(exc).replace('_','').isalpha() and str(exc).isupper() else type(exc).__name__\n        raise RuntimeError(safe) from None\n"
+        }
+      },
+      "DependsOn": "SecureTransport"
+    },
+    "WidgetLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/customWidget-aits-cloudsight-live",
+        "RetentionInDays": 7
+      }
+    },
+    "WidgetRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRole",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "CloudSightLive",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "${LiveBucket.Arn}/state/current.json"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "WidgetLogs",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Widget": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "customWidget-aits-cloudsight-live",
+        "Runtime": "python3.13",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "WidgetRole",
+            "Arn"
+          ]
+        },
+        "MemorySize": 256,
+        "Timeout": 10,
+        "Environment": {
+          "Variables": {
+            "BUCKET": {
+              "Ref": "LiveBucket"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"CloudWatch custom widget. Reads a single aggregate object and returns HTML.\"\"\"\nimport html\nimport json\nimport os\nimport re\n\nLABELS={'open':'Open','in_progress':'In progress','resolved':'Resolved','unmatched':'Unmatched'}\nCOLORS=('#ffb34b','#7ebaff','#54d6b3')\n\n\ndef checked(data):\n    counts=[data[k+'_count'] for k in ('open','in_progress','resolved')]\n    if not all(type(n)==int and 0<=n<=100 for n in counts) or sum(counts)!=data['ticket_total']:\n        raise ValueError('Invalid totals')\n    if data['linked_state'] not in LABELS or type(data['revision'])!=int or data['revision']<1:\n        raise ValueError('Invalid state')\n    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z',data['observed_utc']):\n        raise ValueError('Invalid observation')\n    return counts\n\n\ndef render(data):\n    counts=checked(data)\n    when=html.escape(data['observed_utc'].replace('T',' ').replace('Z',' UTC'))\n    linked=LABELS[data['linked_state']]\n    reason={'resolved':'CloudOps now records the linked request as resolved.',\n            'open':'The service desk still has an open request.',\n            'in_progress':'The service desk is still working on the request.',\n            'unmatched':'Check the recovery link before reporting closure.'}[data['linked_state']]\n    cards=''\n    for name,n,prior,color in zip(('Open','In progress','Resolved'),counts,(0,2,3),COLORS):\n        width=100*n/max(1,sum(counts))\n        delta=n-prior\n        cards+=f\"\"\"<div style=\"flex:1;min-width:110px;border:1px solid #34495f;background:#112439;padding:15px;border-radius:12px\">\n        <div style=\"font-weight:bold;color:{color};font-size:15px\">{name}</div>\n        <div style=\"font-size:35px;font-weight:bold;color:white\">{n}</div>\n        <div style=\"height:7px;background:#283c52;border-radius:4px;margin:5px 0 8px\"><div style=\"width:{width:.3f}%;height:7px;background:{color};border-radius:4px\"></div></div>\n        <div style=\"font-size:13px;color:#ccdbeb\">{delta:+d} since live baseline</div></div>\"\"\"\n    return f\"\"\"<div style=\"font-family:Arial,sans-serif;color:#f1f6ff;background:#071723;padding:18px 20px;border-radius:12px;line-height:1.45\">\n    <div style=\"color:#ffae3f;font-weight:bold;letter-spacing:1.5px;font-size:12px\">AITS CLOUDSIGHT ANALYTICS &nbsp; / &nbsp; CLOUDOPS</div>\n    <div style=\"font-weight:bold;font-size:25px;margin:5px 0\">Service requests &nbsp;\u00b7&nbsp; {sum(counts)} tickets</div>\n    <div style=\"color:#b5c9dd;font-size:13px\">Last recorded change &nbsp; {when} &nbsp; \u00b7 &nbsp; Revision {data['revision']}</div>\n    <div style=\"display:flex;gap:12px;margin:16px 0;flex-wrap:wrap\">{cards}</div>\n    <div style=\"background:#172b3e;padding:12px 16px;border-left:3px solid #ff9900;font-size:14px\"><b>Document recovery ticket &nbsp; \u00b7 &nbsp; {linked}</b><br>{reason}</div>\n    <div style=\"color:#aec6da;margin-top:14px;font-size:13px\">Before live testing &nbsp; 0 open \u00b7 2 in progress \u00b7 3 resolved</div>\n    <div style=\"color:#aec6da;margin-top:3px;font-size:13px\">Original Athena report &nbsp; 1 open \u00b7 2 in progress \u00b7 2 resolved \u00b7 recovery ticket in progress</div>\n    <div style=\"text-align:right;color:#ffae3f;font-size:12px;font-weight:bold\">by SRKN</div></div>\"\"\"\n\n\ndef handler(event,context):\n    if isinstance(event,dict) and 'describe' in event:\n        return 'AITS ticket counts from the latest CloudSight aggregate. Dashboard refresh reloads this widget.'\n    import boto3\n    try:\n        result=boto3.client('s3').get_object(Bucket=os.environ['BUCKET'],Key='state/current.json')\n        return render(json.loads(result['Body'].read(4097)))\n    except Exception:\n        return '<div style=\"padding:20px\"><b>CloudSight snapshot unavailable</b><br>Check initialization and processor health. No counts are displayed.</div>'\n"
+        }
+      },
+      "DependsOn": "SecureTransport"
+    },
+    "TicketUpdates": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Writer"
+        },
+        "EventSourceArn": {
+          "Ref": "StreamArn"
+        },
+        "Enabled": true,
+        "StartingPosition": "TRIM_HORIZON",
+        "BatchSize": 100,
+        "MaximumBatchingWindowInSeconds": 1,
+        "MaximumRetryAttempts": 5,
+        "ParallelizationFactor": 1
+      }
+    },
+    "TicketHistory": {
+      "Type": "AWS::Glue::Table",
+      "Properties": {
+        "CatalogId": {
+          "Ref": "AWS::AccountId"
+        },
+        "DatabaseName": "aits_cloudsight_analytics",
+        "TableInput": {
+          "Name": "ticket_snapshots",
+          "TableType": "EXTERNAL_TABLE",
+          "Parameters": {
+            "classification": "json",
+            "EXTERNAL": "TRUE"
+          },
+          "PartitionKeys": [],
+          "StorageDescriptor": {
+            "Location": {
+              "Fn::Sub": "s3://${LiveBucket}/history/"
+            },
+            "Columns": [
+              {
+                "Name": "revision",
+                "Type": "bigint"
+              },
+              {
+                "Name": "observed_utc",
+                "Type": "string"
+              },
+              {
+                "Name": "open_count",
+                "Type": "bigint"
+              },
+              {
+                "Name": "in_progress_count",
+                "Type": "bigint"
+              },
+              {
+                "Name": "resolved_count",
+                "Type": "bigint"
+              },
+              {
+                "Name": "ticket_total",
+                "Type": "bigint"
+              },
+              {
+                "Name": "linked_state",
+                "Type": "string"
+              },
+              {
+                "Name": "refresh_source",
+                "Type": "string"
+              }
+            ],
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {
+              "SerializationLibrary": "org.apache.hive.hcatalog.data.JsonSerDe"
+            }
+          }
+        }
+      }
+    },
+    "LiveDashboard": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardName": "AITS-CloudSight-Live",
+        "DashboardBody": {
+          "Fn::Sub": "{\"start\":\"-PT1H\",\"widgets\":[{\"type\":\"custom\",\"x\":0,\"y\":0,\"width\":24,\"height\":12,\"properties\":{\"title\":\"CloudOps  /  Ticket status\",\"endpoint\":\"${Widget.Arn}\",\"updateOn\":{\"refresh\":true,\"resize\":true,\"timeRange\":false},\"params\":{}}},{\"type\":\"metric\",\"x\":0,\"y\":12,\"width\":12,\"height\":5,\"properties\":{\"title\":\"Refresh function errors\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Sum\",\"period\":60,\"metrics\":[[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"${Writer}\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":12,\"width\":12,\"height\":5,\"properties\":{\"title\":\"Stream processing delay (ms)\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Maximum\",\"period\":60,\"metrics\":[[\"AWS/Lambda\",\"IteratorAge\",\"FunctionName\",\"${Writer}\"]]}}]}"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Writer": {
+      "Value": {
+        "Ref": "Writer"
+      }
+    },
+    "Widget": {
+      "Value": {
+        "Ref": "Widget"
+      }
+    },
+    "LiveBucket": {
+      "Value": {
+        "Ref": "LiveBucket"
+      }
+    },
+    "TicketUpdates": {
+      "Value": {
+        "Ref": "TicketUpdates"
+      }
+    },
+    "LiveDashboard": {
+      "Value": {
+        "Ref": "LiveDashboard"
+      }
+    }
+  }
+}

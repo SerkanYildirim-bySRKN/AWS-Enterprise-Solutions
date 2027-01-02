@@ -1,0 +1,4 @@
+revision,observed_utc,open_count,in_progress_count,resolved_count,ticket_total,linked_state,refresh_source
+3,2026-12-28T23:21:44.403Z,1,1,4,6,resolved,stream
+2,2026-12-28T23:05:58.629Z,0,1,4,5,resolved,stream
+1,2026-12-28T23:01:25.895Z,0,2,3,5,resolved,seed

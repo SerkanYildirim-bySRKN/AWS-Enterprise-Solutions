@@ -1,0 +1,387 @@
+{
+  "batch_id": "capture-v1",
+  "origin": "athena",
+  "region": "us-east-1",
+  "results": {
+    "controls": [
+      {
+        "classification": null,
+        "document_count": 2,
+        "outcome": "blocked",
+        "policy_scope": null,
+        "protected_view": null
+      },
+      {
+        "classification": "confidential",
+        "document_count": 1,
+        "outcome": "completed",
+        "policy_scope": "shared",
+        "protected_view": true
+      },
+      {
+        "classification": "no_match",
+        "document_count": 1,
+        "outcome": "completed",
+        "policy_scope": "shared",
+        "protected_view": false
+      },
+      {
+        "classification": null,
+        "document_count": 9,
+        "outcome": "completed",
+        "policy_scope": null,
+        "protected_view": null
+      },
+      {
+        "classification": null,
+        "document_count": 2,
+        "outcome": "validation_failed",
+        "policy_scope": null,
+        "protected_view": null
+      }
+    ],
+    "followup": [
+      {
+        "incident_count": 1,
+        "integrity_verified": true,
+        "recovery_state": "local_recovered",
+        "ticket_state": "in_progress"
+      }
+    ],
+    "operations": [
+      {
+        "classification": null,
+        "dataset": "alerts",
+        "event_action": "original_preview",
+        "outcome": "allowed",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": "published",
+        "row_count": 1,
+        "source_status": null
+      },
+      {
+        "classification": null,
+        "dataset": "alerts",
+        "event_action": "original_download",
+        "outcome": "denied",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": "published",
+        "row_count": 2,
+        "source_status": null
+      },
+      {
+        "classification": null,
+        "dataset": "alerts",
+        "event_action": "metadata_request",
+        "outcome": "limited_metadata",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": "published",
+        "row_count": 3,
+        "source_status": null
+      },
+      {
+        "classification": null,
+        "dataset": "alerts",
+        "event_action": "metadata_request",
+        "outcome": "metadata_allowed",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": "published",
+        "row_count": 1,
+        "source_status": null
+      },
+      {
+        "classification": "confidential",
+        "dataset": "classifications",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": null
+      },
+      {
+        "classification": "no_match",
+        "dataset": "classifications",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": null
+      },
+      {
+        "classification": null,
+        "dataset": "document_recovery",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": "local_recovered"
+      },
+      {
+        "classification": null,
+        "dataset": "documents",
+        "event_action": null,
+        "outcome": "completed",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 11,
+        "source_status": "completed"
+      },
+      {
+        "classification": null,
+        "dataset": "documents",
+        "event_action": null,
+        "outcome": "blocked",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 2,
+        "source_status": "failed"
+      },
+      {
+        "classification": null,
+        "dataset": "documents",
+        "event_action": null,
+        "outcome": "validation_failed",
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 2,
+        "source_status": "failed"
+      },
+      {
+        "classification": null,
+        "dataset": "ec2_recovery",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": "capacity_recovered"
+      },
+      {
+        "classification": null,
+        "dataset": "notifications",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 4,
+        "source_status": "unknown"
+      },
+      {
+        "classification": null,
+        "dataset": "policies",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": "shared",
+        "protected_view": false,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": null
+      },
+      {
+        "classification": null,
+        "dataset": "policies",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": "shared",
+        "protected_view": true,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": null
+      },
+      {
+        "classification": null,
+        "dataset": "sentinel",
+        "event_action": "restrict_version_read",
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": "aws_finding",
+        "publication": null,
+        "row_count": 1,
+        "source_status": "contained"
+      },
+      {
+        "classification": null,
+        "dataset": "sentinel",
+        "event_action": "none",
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": "aws_finding",
+        "publication": null,
+        "row_count": 1,
+        "source_status": "monitor_only"
+      },
+      {
+        "classification": null,
+        "dataset": "sentinel",
+        "event_action": "none",
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": "unverified_event",
+        "publication": null,
+        "row_count": 1,
+        "source_status": "rejected"
+      },
+      {
+        "classification": null,
+        "dataset": "tickets",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 2,
+        "source_status": "in_progress"
+      },
+      {
+        "classification": null,
+        "dataset": "tickets",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 1,
+        "source_status": "open"
+      },
+      {
+        "classification": null,
+        "dataset": "tickets",
+        "event_action": null,
+        "outcome": null,
+        "policy_scope": null,
+        "protected_view": null,
+        "provenance": null,
+        "publication": null,
+        "row_count": 2,
+        "source_status": "resolved"
+      }
+    ],
+    "recovery": [
+      {
+        "approval_to_validation_ms": 2230,
+        "dataset": "document_recovery",
+        "incident_count": 1,
+        "integrity_verified": true,
+        "occurrence_to_validation_ms": 1881035,
+        "quarantine_verified": null,
+        "reported_approval_seconds": null,
+        "reported_occurrence_seconds": 1881,
+        "snapshot_state": null,
+        "source_status": "local_recovered"
+      },
+      {
+        "approval_to_validation_ms": 97343,
+        "dataset": "ec2_recovery",
+        "incident_count": 1,
+        "integrity_verified": null,
+        "occurrence_to_validation_ms": 29661030,
+        "quarantine_verified": true,
+        "reported_approval_seconds": 97,
+        "reported_occurrence_seconds": 29661,
+        "snapshot_state": "completed",
+        "source_status": "capacity_recovered"
+      }
+    ],
+    "sources": [
+      {
+        "dataset": "alerts",
+        "row_count": 7
+      },
+      {
+        "dataset": "classifications",
+        "row_count": 2
+      },
+      {
+        "dataset": "document_recovery",
+        "row_count": 1
+      },
+      {
+        "dataset": "documents",
+        "row_count": 15
+      },
+      {
+        "dataset": "ec2_recovery",
+        "row_count": 1
+      },
+      {
+        "dataset": "notifications",
+        "row_count": 4
+      },
+      {
+        "dataset": "policies",
+        "row_count": 2
+      },
+      {
+        "dataset": "sentinel",
+        "row_count": 3
+      },
+      {
+        "dataset": "tickets",
+        "row_count": 5
+      }
+    ]
+  },
+  "schema_version": 1,
+  "statistics": {
+    "controls": {
+      "result_groups": 5,
+      "scanned_bytes": 28545,
+      "status": "SUCCEEDED"
+    },
+    "followup": {
+      "result_groups": 1,
+      "scanned_bytes": 19030,
+      "status": "SUCCEEDED"
+    },
+    "operations": {
+      "result_groups": 20,
+      "scanned_bytes": 9515,
+      "status": "SUCCEEDED"
+    },
+    "recovery": {
+      "result_groups": 2,
+      "scanned_bytes": 9515,
+      "status": "SUCCEEDED"
+    },
+    "sources": {
+      "result_groups": 9,
+      "scanned_bytes": 9515,
+      "status": "SUCCEEDED"
+    }
+  },
+  "verified_utc": "2026-12-28T21:34:06Z"
+}

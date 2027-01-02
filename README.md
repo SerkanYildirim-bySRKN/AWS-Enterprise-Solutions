@@ -98,7 +98,7 @@ Coordinated security incident response, document recovery, cross-Region backup v
 ---
 
 <p align="center">
-  <a href="https://aws.bysrkn.com/architecture/enterprise/#view-5">
+  <a href="solutions/CloudSight-Analytics/README.md">
     <img src="assets/banners/cloudsight-analytics.png" alt="CloudSight Analytics — enterprise analytics and operational intelligence" width="100%">
   </a>
 </p>
@@ -107,7 +107,7 @@ Coordinated security incident response, document recovery, cross-Region backup v
 
 Consolidated operational information from multiple enterprise systems to identify business-process relationships, track service requests and investigate outstanding issues.
 
-[Explore CloudSight Analytics](https://aws.bysrkn.com/architecture/enterprise/#view-5)
+[Explore CloudSight Analytics](solutions/CloudSight-Analytics/README.md) · [Open the dashboard](https://aws.bysrkn.com/solutions/CloudSight-Analytics/dashboard/) · [Follow a ticket](https://aws.bysrkn.com/solutions/CloudSight-Analytics/journey/)
 
 ## From independent solutions to an integrated enterprise
 
